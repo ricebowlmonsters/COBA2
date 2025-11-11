@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan Pendapatan - RBM</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .filters .form-input, .filters select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      padding: 14px;
+    }
+    .stat-label {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .table th, .table td {
+      padding: 10px 12px;
+      font-size: 13px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+    }
+    .table th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #374151;
+    }
+    .muted {
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <a href="index.html" class="back-btn">‹</a>
+      <h1 class="page-title">Laporan Pendapatan</h1>
+    </header>
+    <main class="content">
+      <section class="card">
+        <div class="filters">
+          <select id="outlet" aria-label="Pilih outlet">
+            <option value="sidoarjo">Sidoarjo</option>
+            <option value="surabaya">Surabaya</option>
+          </select>
+          <select id="status" aria-label="Status order">
+            <option value="Sudah Dibayar">Sudah Dibayar</option>
+            <option value="Selesai">Selesai</option>
+            <option value="Siap Diambil">Siap Diambil</option>
+            <option value="Diproses">Diproses</option>
+            <option value="Baru">Baru</option>
+            <option value="ALL">Semua Status</option>
+          </select>
+          <input id="dateFrom" type="date" class="form-input" />
+          <input id="dateTo" type="date" class="form-input" />
+        </div>
+        <div class="btn-group">
+          <button id="btn-refresh" class="btn btn-primary">Terapkan Filter</button>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Transaksi</div>
+          <div id="stat-count" class="stat-value">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Pendapatan</div>
+          <div id="stat-total" class="stat-value">Rp 0</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Ringkasan Per Metode Pembayaran</h3>
+        <table class="table" id="payment-summary">
+          <thead>
+            <tr>
+              <th>Metode</th>
+              <th>Jumlah Transaksi</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="3" class="muted">Tidak ada data</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Detail Transaksi</h3>
+        <table class="table" id="detail-table">
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Tipe</th>
+              <th>Metode</th>
+              <th>Status</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="5" class="muted">Tidak ada data</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script>
+    function formatRupiah(n) {
+      if (!n) return 'Rp 0';
+      return 'Rp ' + Math.round(n).toLocaleString('id-ID');
+    }
+    function toStartOfDay(date) {
+      const d = new Date(date);
+      d.setHours(0,0,0,0);
+      return d.getTime();
+    }
+    function toEndOfDay(date) {
+      const d = new Date(date);
+      d.setHours(23,59,59,999);
+      return d.getTime();
+    }
+    function fmtTime(ts) {
+      const d = new Date(ts);
+      return d.toLocaleString('id-ID', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+      if (!user || !user.username) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyDWQG53tP2zKILTwPSJQpiVzFNyvYLxLqw",
+        authDomain: "ricebowlmonst.firebaseapp.com",
+        databaseURL: "https://ricebowlmonst-default-rtdb.firebaseio.com",
+        projectId: "ricebowlmonst",
+        storageBucket: "ricebowlmonst.firebasestorage.app",
+        messagingSenderId: "723669558962",
+        appId: "1:723669558962:web:c17a1a4683a86cc5a88bab",
+        measurementId: "G-1G3JF6ZFRP"
+      };
+      if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+      }
+      const db = firebase.database();
+
+      const outletSel = document.getElementById('outlet');
+      const statusSel = document.getElementById('status');
+      const dateFrom = document.getElementById('dateFrom');
+      const dateTo = document.getElementById('dateTo');
+      const btnRefresh = document.getElementById('btn-refresh');
+      const statCount = document.getElementById('stat-count');
+      const statTotal = document.getElementById('stat-total');
+      const paymentSummary = document.querySelector('#payment-summary tbody');
+      const detailTbody = document.querySelector('#detail-table tbody');
+
+      const today = new Date();
+      const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+      dateFrom.value = iso(today);
+      dateTo.value = iso(today);
+
+      async function load() {
+        const outlet = outletSel.value;
+        const statusFilter = statusSel.value;
+        const start = toStartOfDay(dateFrom.value || today);
+        const end = toEndOfDay(dateTo.value || today);
+
+        // Ambil semua orders di outlet, kemudian filter di client
+        const snap = await db.ref('orders/' + outlet).orderByChild('date').startAt(start).endAt(end).once('value');
+        const val = snap.val() || {};
+        const orders = Object.values(val)
+          .filter(o => {
+            const t = typeof o.date === 'number' ? o.date : Date.parse(o.date);
+            if (Number.isFinite(start) && t < start) return false;
+            if (Number.isFinite(end) && t > end) return false;
+            if (statusFilter !== 'ALL' && o.status !== statusFilter) return false;
+            return true;
+          })
+          .sort((a,b) => (b.date||0) - (a.date||0));
+
+        // Ringkasan
+        const total = orders.reduce((s,o) => s + (o.payment?.total || 0), 0);
+        statCount.textContent = String(orders.length);
+        statTotal.textContent = formatRupiah(total);
+
+        // Per metode
+        const byMethod = {};
+        orders.forEach(o => {
+          const m = o.payment?.method || 'N/A';
+          if (!byMethod[m]) byMethod[m] = { count: 0, sum: 0 };
+          byMethod[m].count += 1;
+          byMethod[m].sum += (o.payment?.total || 0);
+        });
+        paymentSummary.innerHTML = '';
+        const methods = Object.keys(byMethod);
+        if (methods.length === 0) {
+          paymentSummary.innerHTML = '<tr><td colspan="3" class="muted">Tidak ada data</td></tr>';
+        } else {
+          methods.forEach(m => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${m}</td><td>${byMethod[m].count}</td><td>${formatRupiah(byMethod[m].sum)}</td>`;
+            paymentSummary.appendChild(tr);
+          });
+        }
+
+        // Detail
+        detailTbody.innerHTML = '';
+        if (orders.length === 0) {
+          detailTbody.innerHTML = '<tr><td colspan="5" class="muted">Tidak ada data</td></tr>';
+        } else {
+          orders.forEach(o => {
+            const tr = document.createElement('tr');
+            const orderTime = fmtTime(o.date || new Date().getTime());
+            const orderType = o.details?.type === 'Dine-in' ? ('Meja ' + (o.details?.tableNumber || '-')) : 'Bawa Pulang';
+            tr.innerHTML = `
+              <td>${orderTime}</td>
+              <td>${orderType}</td>
+              <td>${o.payment?.method || 'N/A'}</td>
+              <td>${o.status}</td>
+              <td>${formatRupiah(o.payment?.total || 0)}</td>
+            `;
+            detailTbody.appendChild(tr);
+          });
+        }
+      }
+
+      btnRefresh.addEventListener('click', load);
+      // Muat otomatis saat pertama
+      load();
+    });
+  </script>
+</body>
+</html>
+

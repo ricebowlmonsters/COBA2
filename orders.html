@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pesanan Masuk - RBM</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .order-list {
+            display: grid;
+            gap: 16px;
+        }
+        .order-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            padding: 16px;
+            border-left: 6px solid #f59e0b; /* Kuning untuk pesanan baru */
+            transition: all 0.3s ease;
+        }
+        .order-card.status-diproses {
+            border-left-color: #3b82f6; /* Biru untuk diproses */
+        }
+        .order-card.status-selesai {
+            border-left-color: #10b981; /* Hijau untuk selesai */
+            opacity: 0.7;
+        }
+        /* [BARU] Tambahkan warna untuk status lainnya */
+        .order-card.status-sudah-dibayar {
+            border-left-color: #22c55e;
+        }
+        .order-card.status-siap-diambil {
+            border-left-color: #8b5cf6;
+        }
+        .order-card.status-belum-dibayar {
+            border-left-color: #ef4444;
+        }
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+        .order-header h4 {
+            margin: 0;
+            font-size: 16px;
+        }
+        .order-header .timestamp {
+            font-size: 12px;
+            color: #6b7280;
+            flex-shrink: 0;
+            margin-left: 12px;
+        }
+        .order-details p {
+            margin: 4px 0;
+            font-size: 14px;
+        }
+        .order-items {
+            margin-top: 12px;
+            font-size: 14px;
+            border-top: 1px solid #e5e7eb;
+            padding-top: 12px;
+        }
+        .order-items ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .order-items li {
+            margin-bottom: 6px;
+        }
+        .order-actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+        }
+        .order-actions .btn {
+            flex-grow: 1;
+        }
+        .no-orders {
+            text-align: center;
+            padding: 40px 20px;
+            color: #6b7280;
+        }
+        /* [BARU] Style untuk tombol pilihan outlet */
+        .outlet-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .outlet-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid var(--border, #e5e7eb);
+            background-color: var(--card, #ffffff);
+            color: var(--muted, #6b7280);
+            transition: all 0.2s ease;
+        }
+        .outlet-btn.active {
+            background-color: #eef2ff;
+            color: var(--primary, #4C2A85);
+            border-color: var(--primary, #4C2A85);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="app-header">
+            <a href="index.html" class="back-btn">‹</a>
+            <h1 class="page-title">Pesanan Masuk</h1>
+        </header>
+        <main class="content">
+            <!-- [BARU] Tombol untuk memilih outlet -->
+            <div class="outlet-selector">
+                <button class="outlet-btn" data-outlet="sidoarjo">Sidoarjo</button>
+                <button class="outlet-btn" data-outlet="surabaya">Surabaya</button>
+            </div>
+
+            <section id="order-list" class="order-list">
+                <div class="no-orders" id="no-orders-placeholder">
+                    <p>Pilih outlet di atas untuk melihat pesanan yang masuk.</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Audio untuk notifikasi -->
+    <audio id="notification-sound" src="notification.mp3" preload="auto"></audio>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const firebaseConfig = {
+                apiKey: "AIzaSyDWQG53tP2zKILTwPSJQpiVzFNyvYLxLqw",
+                authDomain: "ricebowlmonst.firebaseapp.com",
+                databaseURL: "https://ricebowlmonst-default-rtdb.firebaseio.com",
+                projectId: "ricebowlmonst",
+                storageBucket: "ricebowlmonst.firebasestorage.app",
+                messagingSenderId: "723669558962",
+                appId: "1:723669558962:web:c17a1a4683a86cc5a88bab",
+                measurementId: "G-1G3JF6ZFRP"
+            };
+
+            // [DIUBAH] Hanya inisialisasi Firebase jika belum ada
+            if (!firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+            }
+            const database = firebase.database();
+
+            const user = JSON.parse(localStorage.getItem('rbm_user'));
+            const orderListEl = document.getElementById('order-list');
+            const noOrdersPlaceholder = document.getElementById('no-orders-placeholder');
+            const notificationSound = document.getElementById('notification-sound');
+            const outletButtons = document.querySelectorAll('.outlet-btn');
+
+            let currentOutletId = null;
+            let ordersRef = null;
+
+            if (!user || !user.username) {
+                noOrdersPlaceholder.innerHTML = '<p>Anda harus login terlebih dahulu untuk melihat pesanan.</p>';
+                outletButtons.forEach(btn => btn.disabled = true);
+                return;
+            }
+
+            // [BARU] Kontrol cetak
+            const autoPrintQris = true; // otomatis cetak untuk QRIS
+            const printedOrderIds = new Set(); // cegah cetak ganda
+
+            // [DIUBAH] Fungsi untuk mulai mendengarkan pesanan dari outlet tertentu
+            function listenToOrders(outletId) {
+                // Hentikan listener sebelumnya jika ada
+                if (ordersRef) {
+                    ordersRef.off();
+                }
+
+                currentOutletId = outletId;
+                ordersRef = database.ref(`orders/${outletId}`);
+                
+                // Kosongkan daftar pesanan dan tampilkan placeholder
+                orderListEl.innerHTML = '';
+                noOrdersPlaceholder.style.display = 'block';
+                noOrdersPlaceholder.innerHTML = '<p>Menunggu pesanan masuk...</p>';
+
+                // Mendengarkan pesanan baru (child_added)
+                ordersRef.orderByChild('date').on('child_added', (snapshot) => {
+                    const order = snapshot.val();
+                    if (order) {
+                        noOrdersPlaceholder.style.display = 'none'; // Sembunyikan placeholder
+                        renderOrderCard(order);
+                        
+                        // Mainkan suara notifikasi jika pesanan baru
+                        if (order.status === 'Baru') {
+                            notificationSound.play().catch(e => console.warn("Gagal memutar suara notifikasi:", e));
+                        }
+
+                        // [BARU] Otomatis cetak jika metode pembayaran QRIS
+                        try {
+                            if (!order.printed && autoPrintQris && (order.payment?.method || '').toUpperCase().includes('QRIS')) {
+                                triggerPrint(order, 'AUTO_QRIS');
+                            }
+                        } catch (e) { console.warn('Auto print gagal:', e); }
+                    }
+                });
+
+                // Mendengarkan perubahan status pesanan (child_changed)
+                ordersRef.on('child_changed', (snapshot) => {
+                    const order = snapshot.val();
+                    const card = document.getElementById(order.id);
+                    if (card) {
+                        // Hapus kartu lama dan render ulang dengan status baru
+                        card.remove();
+                        renderOrderCard(order);
+                    }
+
+                    // [BARU] Jika kasir konfirmasi bayar, cetak otomatis (sekali)
+                    try {
+                        const method = (order.payment?.method || '').toUpperCase();
+                        if (!order.printed && !method.includes('QRIS') && order.status === 'Sudah Dibayar') {
+                            triggerPrint(order, 'AUTO_KASIR');
+                        }
+                    } catch (e) { console.warn('Auto print (kasir) gagal:', e); }
+                });
+            }
+
+            // [BARU] Tambahkan event listener untuk setiap tombol outlet
+            outletButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Hapus kelas aktif dari semua tombol
+                    outletButtons.forEach(btn => btn.classList.remove('active'));
+                    // Tambahkan kelas aktif ke tombol yang diklik
+                    button.classList.add('active');
+                    
+                    const selectedOutlet = button.dataset.outlet;
+                    listenToOrders(selectedOutlet);
+                });
+            });
+
+            function renderOrderCard(order) {
+                const card = document.createElement('div');
+                card.className = `order-card status-${order.status.toLowerCase().replace(' ', '-')}`;
+                card.id = order.id;
+
+                const orderTime = new Date(order.date).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+                const paymentMethod = order.payment?.method || 'N/A';
+                const orderType = order.details.type === 'Dine-in' ? `Meja ${order.details.tableNumber}` : 'Bawa Pulang';
+
+                let itemsHtml = '<ul>';
+                order.items.forEach(item => {
+                    itemsHtml += `<li>- ${item.name} (x${item.quantity})</li>`;
+                    if (item.note) {
+                        itemsHtml += `<li style="padding-left: 15px; font-style: italic; color: #6b7280;">Catatan: ${item.note}</li>`;
+                    }
+                });
+                itemsHtml += '</ul>';
+
+                card.innerHTML = `
+                    <div class="order-header">
+                        <h4>${orderType}</h4>
+                        <span class="timestamp">${orderTime}</span>
+                    </div>
+                    <div class="order-details">
+                        <p><strong>Total:</strong> ${formatPrice(order.payment?.total || 0)}</p>
+                        <p><strong>Pembayaran:</strong> ${paymentMethod}</p>
+                        <p><strong>Status:</strong> <span style="font-weight: bold;">${order.status}</span></p>
+                    </div>
+                    <div class="order-items">
+                        <strong>Pesanan:</strong>
+                        ${itemsHtml}
+                    </div>
+                    <div class="order-actions">
+                        ${order.status === 'Baru' ? `<button class="btn btn-primary" onclick="updateStatus('${order.id}', 'Sudah Dibayar')">Konfirmasi Bayar</button>` : ''}
+                        ${order.status === 'Sudah Dibayar' ? `<button class="btn btn-primary" onclick="updateStatus('${order.id}', 'Diproses')">Proses di Dapur</button>` : ''}
+                        ${order.status === 'Diproses' ? `<button class="btn" style="background-color: #8b5cf6; color: white;" onclick="updateStatus('${order.id}', 'Siap Diambil')">Siap Diambil</button>` : ''}
+                        ${order.status === 'Siap Diambil' ? `<button class="btn" style="background-color: #10b981; color: white;" onclick="updateStatus('${order.id}', 'Selesai')">Selesaikan</button>` : ''}
+                        <button class="btn btn-secondary" onclick="manualPrint('${order.id}')">Cetak Struk</button>
+                    </div>
+                `;
+
+                orderListEl.prepend(card); // Tambahkan pesanan baru di paling atas
+            }
+
+            window.updateStatus = function(orderId, newStatus) {
+                const updates = {};
+                updates[`/orders/${currentOutletId}/${orderId}/status`] = newStatus;
+                database.ref().update(updates);
+            }
+
+            // [BARU] Cetak: HTML ke thermal via dialog (bisa auto dengan Chrome --kiosk-printing)
+            function triggerPrint(order, reason) {
+                try {
+                    if (!order || printedOrderIds.has(order.id)) return;
+                    // Hindari print ganda untuk event child_added + child_changed
+                    printedOrderIds.add(order.id);
+                    const html = buildReceiptHtml(order);
+
+                    // [BARU] Jika berjalan di aplikasi Electron, gunakan silent print native
+                    if (window.Native && typeof window.Native.printReceipt === 'function') {
+                        const storedDevice = localStorage.getItem('rbm_printer_device') || undefined;
+                        window.Native.printReceipt({ html, deviceName: storedDevice }).then(() => {
+                            try {
+                                if (currentOutletId && order.id) {
+                                    const updates = {};
+                                    updates[`/orders/${currentOutletId}/${order.id}/printed`] = true;
+                                    database.ref().update(updates);
+                                }
+                            } catch (e) { console.warn('Gagal update printed flag:', e); }
+                        }).catch(err => {
+                            console.warn('Native print gagal, fallback ke browser:', err);
+                            fallbackBrowserPrint();
+                        });
+                        return;
+                    }
+
+                    // Browser fallback
+                    function fallbackBrowserPrint() {
+                        const iframe = document.createElement('iframe');
+                        iframe.style.position = 'fixed';
+                        iframe.style.right = '0';
+                        iframe.style.bottom = '0';
+                        iframe.style.width = '0';
+                        iframe.style.height = '0';
+                        iframe.style.border = '0';
+                        document.body.appendChild(iframe);
+                        const doc = iframe.contentWindow.document;
+                        doc.open();
+                        doc.write(html);
+                        doc.close();
+                        iframe.onload = () => {
+                            setTimeout(() => {
+                                const iw = iframe.contentWindow;
+                                if (iw) {
+                                    const cleanup = () => {
+                                        try {
+                                            if (currentOutletId && order.id) {
+                                                const updates = {};
+                                                updates[`/orders/${currentOutletId}/${order.id}/printed`] = true;
+                                                database.ref().update(updates);
+                                            }
+                                        } catch (e) { console.warn('Gagal update printed flag:', e); }
+                                        try { iframe.remove(); } catch (e) {}
+                                        try { window.focus(); } catch (e) {}
+                                    };
+                                    iw.onafterprint = cleanup;
+                                    setTimeout(cleanup, 4000);
+                                    try { iw.focus(); } catch (e) {}
+                                    iw.print();
+                                } else {
+                                    window.print();
+                                    setTimeout(() => { try { iframe.remove(); } catch (e) {} }, 1000);
+                                }
+                            }, 50);
+                        };
+                    }
+
+                    fallbackBrowserPrint();
+                } catch (e) {
+                    console.error('Gagal mencetak:', e);
+                    UIHelper?.showMessage?.('Gagal mencetak struk', 'error');
+                }
+            }
+
+            window.manualPrint = function(orderId) {
+                if (printedOrderIds.has(orderId)) {
+                    (UIHelper?.showMessage ? UIHelper.showMessage('Order ini sudah dicetak', 'info') : alert('Order ini sudah dicetak'));
+                    return;
+                }
+                if (!currentOutletId) return;
+                database.ref(`orders/${currentOutletId}/${orderId}`).once('value').then(snap => {
+                    const order = snap.val();
+                    if (order && !order.printed) {
+                        triggerPrint(order, 'MANUAL');
+                    } else {
+                        (UIHelper?.showMessage ? UIHelper.showMessage('Order ini sudah dicetak', 'info') : alert('Order ini sudah dicetak'));
+                    }
+                });
+            }
+
+            function buildReceiptHtml(order) {
+                const store = (currentOutletId || '').toUpperCase();
+                const time = new Date(order.date).toLocaleString('id-ID');
+                const method = order.payment?.method || 'N/A';
+                const total = formatPrice(order.payment?.total || 0).replace('Rp ', '');
+                const orderType = order.details?.type === 'Dine-in' ? `Meja ${order.details?.tableNumber || '-'}` : 'Bawa Pulang';
+                const items = (order.items || []).map(it => {
+                    const name = it.name || '-';
+                    const qty = it.quantity || 1;
+                    const note = it.note ? `<div style="font-size:10px;opacity:.8;">Catatan: ${it.note}</div>` : '';
+                    return `<div>${name} x${qty}${note}</div>`;
+                }).join('');
+                // Template thermal 80mm sederhana
+                return `<!DOCTYPE html>
+                <html><head><meta charset="utf-8">
+                <style>
+                    @page { size: 75mm auto; margin: 2mm; }
+                    body { font-family: 'Courier New', monospace; width: 70mm; }
+                    .center { text-align:center; }
+                    .line { border-top:1px dashed #000; margin:6px 0; }
+                    .muted { opacity:.9; font-size:12px; }
+                    .row { display:flex; justify-content:space-between; font-size:12px; }
+                </style></head>
+                <body>
+                    <div class="center"><strong>RICE BOWL MONSTER</strong></div>
+                    <div class="center muted">${store}</div>
+                    <div class="center muted">${time}</div>
+                    <div class="line"></div>
+                    <div class="row"><span>Tipe</span><span>${orderType}</span></div>
+                    <div class="row"><span>Pembayaran</span><span>${method}</span></div>
+                    <div class="line"></div>
+                    <div style="font-size:12px;">${items || '-'}</div>
+                    <div class="line"></div>
+                    <div class="row" style="font-size:14px;"><strong>Total</strong><strong>Rp ${total}</strong></div>
+                    <div style="margin-top:8px;" class="center muted">Terima kasih</div>
+                </body></html>`;
+            }
+
+            function formatPrice(price) {
+                if (price === undefined || price === null) return 'Rp 0';
+                return `Rp ${Math.round(price).toLocaleString('id-ID')}`;
+            }
+        });
+    </script>
+</body>
+</html>
