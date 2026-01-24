@@ -5,7 +5,7 @@
 
 // Konfigurasi
 const CONFIG = {
-  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbx5xRkvhJSsgGvq6tYeKc4VBwzTyw6bpZgexRYtIYCTgXiGtN1wahPhSijnH5h3VHez/exec',
+  SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbzhhEssVNQBCRip4OVNh2rIOB9ToRiTad7tmZgjUTsmxgN4gT9x2LCINvvD2YD4tK5K/exec',
   STORAGE_KEYS: {
     USER: 'rbm_user',
     POINTS_HISTORY: 'rbm_points_history',
@@ -104,7 +104,7 @@ class APIService {
   }
 
   // ===== FUNGSI YANG DIPERBAIKI #1 =====
-static async addPoints(phone, nominal, points, source, operator) { // Tambahkan 'operator'
+static async addPoints(phone, nominal, points, source, operator, customerName) { // Tambahkan 'customerName'
   try {
     const response = await fetch(CONFIG.SCRIPT_URL, {
       method: 'POST',
@@ -117,7 +117,8 @@ static async addPoints(phone, nominal, points, source, operator) { // Tambahkan 
         nominal: nominal,
         points: points,
         source: source,     // 'source' sekarang dinamis
-        operator: operator  // Kirim nama operator
+        operator: operator, // Kirim nama operator
+        nama: customerName  // Kirim nama customer
       })
     });
     const result = await response.json();
@@ -132,7 +133,7 @@ static async addPoints(phone, nominal, points, source, operator) { // Tambahkan 
     try {
       const response = await fetch(CONFIG.SCRIPT_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'claimVoucher',
           phone: phone,
@@ -155,6 +156,64 @@ static async addPoints(phone, nominal, points, source, operator) { // Tambahkan 
     } catch (error) {
       console.error('API Error:', error);
       return { status: 'error', message: 'Koneksi gagal' };
+    }
+  }
+
+  static async validateClaimVoucher(claimData, operator) {
+    try {
+      const response = await fetch(CONFIG.SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'validateClaimVoucher',
+          claimData: claimData,
+          operator: operator
+        })
+      });
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('API Error:', error);
+      return { status: 'error', message: 'Koneksi gagal', code: 'CONNECTION_ERROR' };
+    }
+  }
+
+  static async generateClaimCode(phone, itemId, itemName) {
+    try {
+      const response = await fetch(CONFIG.SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'generateClaimCode',
+          phone: phone,
+          itemId: itemId,
+          itemName: itemName
+        })
+      });
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('API Error:', error);
+      return { status: 'error', message: 'Koneksi gagal' };
+    }
+  }
+
+  static async validateClaimCode(code, operator) {
+    try {
+      const response = await fetch(CONFIG.SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'validateClaimCode',
+          code: code,
+          operator: operator
+        })
+      });
+      const result = await response.json();
+      return result;
+    } catch (error) {
+      console.error('API Error:', error);
+      return { status: 'error', message: 'Koneksi gagal', code: 'CONNECTION_ERROR' };
     }
   }
 }
@@ -258,8 +317,17 @@ function initializePage(page) {
     case 'claim-vcr.html':
       initializeClaimVCR();
       break;
+    case 'index.html':
+    case 'login.html':
+    case 'orders.html':
+    case 'manage-menu.html':
+    case 'revenue-report.html':
+    case 'qr_generator.html':
+    case 'settings.html':
+      // Halaman ini tidak memerlukan inisialisasi khusus di app.js
+      break;
     default:
-      console.log('Unknown page:', page);
+      // console.log('Unknown page:', page);
   }
 }
 
@@ -272,6 +340,7 @@ function initializeInputPoint() {
   const selName = document.getElementById('sel-cust-name');
   const selPhone = document.getElementById('sel-cust-phone');
   const selPoints = document.getElementById('sel-cust-points');
+  const custNameInput = document.getElementById('input-cust-name');
   const nominalInput = document.getElementById('input-nominal');
   const pointsInput = document.getElementById('input-points');
   const submitBtn = document.getElementById('btn-submit-points');
@@ -286,22 +355,51 @@ function initializeInputPoint() {
       infoBox.style.display = 'block';
       infoBox.className = 'status-info';
       infoBox.textContent = 'Mencari customer...';
+      if (custNameInput) custNameInput.value = 'Mencari...'; // [BARU] Indikator visual di kolom nama
       const variants = generatePhoneVariants(phone);
+      
+      // [PERBAIKAN] Gunakan Promise.all untuk pencarian paralel (lebih cepat)
+      const searchPromises = variants.map(v => APIService.findUserByPhone(v).then(res => ({ v, res })));
+      const results = await Promise.all(searchPromises);
+      
+      // Cari hasil yang sukses dari semua request
+      const match = results.find(item => item.res && item.res.status === 'success' && item.res.data);
+      
       let found = null;
-      for (const v of variants) {
-        const res = await APIService.findUserByPhone(v);
-        if (res && res.status === 'success' && res.data) {
-          found = { result: res, usedPhone: v };
-          break;
-        }
+      if (match) {
+        found = { result: match.res, usedPhone: match.v };
       }
+
       if (found) {
         const user = found.result.data;
+        // [PERBAIKAN] Ambil nama dengan lebih robust (handle nama/name/Name/username)
+        // Hapus default 'Pelanggan' dan validasi username agar tidak mengambil angka 0
+        let userName = user.nama || user.name || user.Name || '';
+        if (!userName && user.username && user.username !== '0' && user.username !== 0) {
+            userName = user.username;
+        }
+
         infoBox.className = 'status-success';
-        infoBox.textContent = `Ditemukan: ${user.nama} • Poin: ${UIHelper.formatNumber(user.points_sisa ?? user.points ?? 0)}`;
-        selName.textContent = user.nama || '-';
+        infoBox.textContent = `Ditemukan: ${userName || '-'} • Poin: ${UIHelper.formatNumber(user.points_sisa ?? user.points ?? 0)}`;
+        selName.textContent = userName || '-';
         selPhone.textContent = user.phone || found.usedPhone;
         selPoints.textContent = UIHelper.formatNumber(user.points_sisa ?? user.points ?? 0);
+        
+        if (custNameInput) {
+            custNameInput.value = userName;
+            // Jika nama kosong, buka kunci input agar bisa diisi manual
+            if (!userName) {
+                custNameInput.removeAttribute('readonly');
+                custNameInput.style.backgroundColor = '#ffffff';
+                custNameInput.style.cursor = 'text';
+                custNameInput.placeholder = 'Nama tidak ditemukan (Isi Manual)';
+            } else {
+                custNameInput.setAttribute('readonly', 'true');
+                custNameInput.style.backgroundColor = '#f3f4f6';
+                custNameInput.style.cursor = 'default';
+            }
+        }
+        
         formCard.style.display = 'block';
         formCard.dataset.targetPhone = user.phone || found.usedPhone;
       } else {
@@ -309,6 +407,7 @@ function initializeInputPoint() {
         infoBox.textContent = 'Customer tidak ditemukan';
         formCard.style.display = 'none';
         formCard.dataset.targetPhone = '';
+        if (custNameInput) custNameInput.value = ''; // [BARU] Reset jika tidak ketemu
       }
     };
     lookupBtn.addEventListener('click', doLookup);
@@ -340,7 +439,7 @@ function initializeInputPoint() {
       }
       const confirm = await UIHelper.showModal(
         'Konfirmasi',
-        `Tambah ${UIHelper.formatNumber(points)} point (dari nominal Rp ${UIHelper.formatNumber(nominal)}) untuk ${selName.textContent}?`,
+        `Tambah ${UIHelper.formatNumber(points)} point (dari nominal Rp ${UIHelper.formatNumber(nominal)}) untuk ${custNameInput && custNameInput.value ? custNameInput.value : selName.textContent}?`,
         [
           { text: 'Batal', action: 'cancel', class: 'btn-secondary' },
           { text: 'Ya, Tambahkan', action: 'confirm', class: 'btn-primary' }
@@ -350,7 +449,7 @@ function initializeInputPoint() {
 
       UIHelper.showMessage('Memproses input point...', 'info');
       const loggedInUser = appState.user.username || 'unknown_kasir'; // Dapatkan nama kasir
-       const result = await APIService.addPoints(targetPhone, nominal, points, `Nominal: ${nominal}`, loggedInUser);
+       const result = await APIService.addPoints(targetPhone, nominal, points, `Nominal: ${nominal}`, loggedInUser, custNameInput && custNameInput.value ? custNameInput.value : selName.textContent);
 
       if (result.status === 'success') {
         const currentSelPts = parseInt(String(selPoints.textContent || '0').replace(/\D+/g, ''), 10) || 0;
@@ -372,10 +471,16 @@ function initializeInputPoint() {
 // Fungsi lainnya tidak diubah...
 function initializeClaimVCR() {
   updatePointsDisplay();
-  const scanner = new QRScanner('qr-scanner', {
-    onSuccess: handleVoucherCodeScanned,
-    onError: (error) => { UIHelper.showMessage(`Error: ${error}`, 'error'); }
-  });
+
+  if (typeof QRScanner !== 'undefined') {
+    const scanner = new QRScanner('qr-scanner', {
+      onSuccess: handleVoucherCodeScanned,
+      onError: (error) => { UIHelper.showMessage(`Error: ${error}`, 'error'); }
+    });
+    const startScanBtn = document.getElementById('start-scan-btn');
+    if (startScanBtn) { startScanBtn.addEventListener('click', () => { scanner.start(); }); }
+  }
+
   const manualInput = document.getElementById('manual-voucher-input');
   const manualSubmit = document.getElementById('manual-voucher-submit');
   if (manualSubmit) {
@@ -384,8 +489,6 @@ function initializeClaimVCR() {
       if (code) { handleVoucherCodeScanned(code); }
     });
   }
-  const startScanBtn = document.getElementById('start-scan-btn');
-  if (startScanBtn) { startScanBtn.addEventListener('click', () => { scanner.start(); }); }
   loadVouchersHistory();
 }
 async function handleVoucherCodeScanned(code) { /* ...Fungsi ini tidak diubah... */ }

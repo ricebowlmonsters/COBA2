@@ -6,56 +6,81 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(135deg, #4C2A85 0%, #6B46C1 100%);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  /* [DIUBAH] Latar belakang diubah menjadi abu-abu netral untuk tampilan desktop */
+  background: #f0f2f5;
   min-height: 100vh;
   color: #333;
 }
 
 /* Container */
 .app-container {
-  max-width: 420px;
-  margin: 0 auto;
-  background: white;
   min-height: 100vh;
-  box-shadow: 0 0 20px rgba(0,0,0,0.1);
 }
 
 /* Header */
 .app-header {
-  background: #4C2A85;
-  color: white;
+  /* [DIUBAH] Header menjadi putih dengan bayangan */
+  background: white;
+  color: #333;
   padding: 16px 20px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
   display: flex;
   align-items: center;
   gap: 12px;
   position: sticky;
-  top: 0;
+  top: 0; /* Membuat header tetap di atas */
   z-index: 100;
 }
 
+/* [BARU] Tombol untuk toggle sidebar */
+.sidebar-toggle-btn {
+  background: #ffffff; /* Putih bersih */
+  border: 1px solid #e5e7eb; /* Border halus */
+  font-size: 12px; /* Ukuran ikon diperkecil agar elegan */
+  cursor: pointer;
+  color: #6b7280; /* Abu-abu soft */
+  padding: 0;
+  margin-right: 16px;
+  border-radius: 50%; /* Bulat penuh */
+  transition: all 0.2s ease;
+  width: 32px; /* Ukuran tombol lebih kecil */
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1); /* Shadow halus */
+}
+
+.sidebar-toggle-btn:hover {
+  background-color: #f9fafb;
+  color: #4C2A85; /* Warna brand saat hover */
+  transform: scale(1.05);
+}
 .app-header.simple {
   justify-content: center;
 }
 
 .back-btn {
-  color: white;
+  color: #333;
   text-decoration: none;
   font-size: 20px;
   font-weight: bold;
-  padding: 8px;
   border-radius: 8px;
   transition: background-color 0.2s;
 }
 
 .back-btn:hover {
-  background-color: rgba(255,255,255,0.1);
+  background-color: #f3f4f6; /* Warna hover tombol kembali */
 }
 
 .page-title {
   font-size: 18px;
   font-weight: 600;
   margin: 0;
+  display: flex;       /* [BARU] Agar ikon dan teks sejajar rapi */
+  align-items: center;
+  gap: 12px;
 }
 
 /* Content */
@@ -66,13 +91,12 @@ body {
 
 /* Points Summary */
 .points-summary {
-  background: linear-gradient(135deg, #4C2A85, #6B46C1);
-  color: white;
+  background: #eef2ff; /* Biru muda */
+  color: #4338ca; /* Ungu gelap untuk teks */
   padding: 20px;
   border-radius: 16px;
   text-align: center;
   margin-bottom: 24px;
-  box-shadow: 0 8px 25px rgba(76, 42, 133, 0.3);
 }
 
 .points-label {
@@ -450,4 +474,164 @@ body {
   0% { transform: scale(1); }
   50% { transform: scale(1.05); }
   100% { transform: scale(1); }
+}
+
+/* [BARU] Tata Letak Desktop dengan Menu Kanan */
+.desktop-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.desktop-layout .app-header {
+  flex-shrink: 0;
+}
+
+.main-wrapper {
+  display: flex;
+  flex-grow: 1;
+  overflow: hidden; /* Mencegah scroll di level ini */
+}
+
+.content-frame {
+  flex-grow: 1;
+  position: relative;
+  overflow-y: auto; /* Biarkan konten di dalam iframe yang scroll */
+}
+
+#content-iframe {
+  width: 100%;
+  height: 100%;
+  display: none; /* Sembunyikan sampai menu diklik */
+}
+
+.left-sidebar {
+  width: 280px; /* Sedikit lebih lebar agar lega */
+  flex-shrink: 0;
+  background: #ffffff;
+  /* Ganti border biasa dengan shadow halus agar terlihat mengambang/modern */
+  border-right: none;
+  box-shadow: 4px 0 24px rgba(0,0,0,0.02);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  transition: width 0.3s ease, padding 0.3s ease; /* [BARU] Animasi transisi */
+  z-index: 50; /* Pastikan di atas konten jika ada overlap */
+}
+
+.main-menu {
+  flex-grow: 1;
+  overflow: hidden; /* [BARU] Sembunyikan teks yang meluber saat minimize */
+  margin-top: 10px;
+}
+
+.menu-header {
+  font-size: 11px;
+  font-weight: 700;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  padding: 0 16px;
+  margin-bottom: 12px;
+}
+
+.main-menu ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.menu-link {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  margin-bottom: 8px; /* Jarak antar item */
+  border-radius: 12px; /* Sudut lebih bulat */
+  text-decoration: none;
+  color: #4b5563;
+  font-weight: 600;
+  font-size: 15px;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* Animasi lebih halus */
+  white-space: nowrap; /* [BARU] Mencegah teks turun baris */
+  border: 1px solid transparent;
+}
+
+.menu-link:hover {
+  background-color: #f8fafc;
+  color: #4C2A85;
+  transform: translateX(4px); /* Efek geser sedikit saat hover */
+}
+
+.menu-link.active {
+  /* Gradient background untuk kesan premium */
+  background: linear-gradient(135deg, #4C2A85 0%, #6d28d9 100%);
+  color: white;
+  box-shadow: 0 8px 16px rgba(76, 42, 133, 0.25); /* Bayangan ungu */
+}
+
+.sidebar-footer {
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* Pesan Selamat Datang di Tengah */
+#welcome-message {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  color: #6b7280;
+  text-align: center;
+}
+#welcome-message .welcome-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+/* [BARU] Gaya untuk sidebar yang disembunyikan (collapsed) */
+.sidebar-collapsed .left-sidebar {
+  width: 80px; /* Lebar saat disembunyikan */
+  padding: 16px 8px;
+}
+
+.sidebar-collapsed .menu-link {
+  justify-content: center; /* Ikon menjadi di tengah */
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* [DIUBAH] Hanya sembunyikan teks menu di dalam sidebar, agar judul di header tetap muncul */
+.sidebar-collapsed .left-sidebar .menu-text {
+  display: none;
+}
+
+/* Pastikan label bisa terlihat keluar dari sidebar */
+.sidebar-collapsed .main-menu {
+  overflow: visible;
+}
+
+.sidebar-collapsed .menu-header {
+  display: none; /* Sembunyikan judul 'Menu Utama' */
+}
+
+/* [BARU] Pastikan footer tetap tampil (ikon logout) saat dilipat */
+.sidebar-collapsed .sidebar-footer {
+  display: block;
+  text-align: center;
+}
+
+/* [BARU] Style khusus saat halaman dibuka di dalam dashboard (iframe) */
+/* Menyembunyikan header halaman anak agar tidak double dengan header utama */
+body.in-iframe .app-header {
+  display: none !important;
+}
+
+body.in-iframe .content {
+  padding-top: 0 !important; /* Hapus jarak atas karena header hilang */
+}
+
+body.in-iframe .app-container {
+  min-height: auto !important;
 }

@@ -29,7 +29,10 @@
         <div class="form-group">
           <label for="customer-phone" class="form-label">No. Telepon</label>
           <div>
-            <input type="tel" id="customer-phone" class="form-input" placeholder="081234567890" style="width:100%; font-size:20px; height:56px; padding:14px 18px;">
+            <div style="position: relative;">
+              <span style="position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 20px; font-weight: 600; color: #374151; pointer-events: none;">+62</span>
+              <input type="tel" id="customer-phone" class="form-input" placeholder="81234567890" style="width:100%; font-size:20px; height:56px; padding:14px 18px 14px 65px;">
+            </div>
             <button id="btn-lookup-customer" class="btn btn-primary" style="width:100%; height:56px; margin-top:8px;">🔎 Cari</button>
           </div>
         </div>
@@ -50,6 +53,11 @@
             <span id="sel-cust-phone">-</span>
             <div style="margin-top:6px;">Poin Saat Ini: <strong id="sel-cust-points">0</strong></div>
           </div>
+        </div>
+
+        <div class="form-group">
+          <label for="input-cust-name" class="form-label">Nama Customer</label>
+          <input type="text" id="input-cust-name" class="form-input" placeholder="Nama Customer" readonly style="background-color: #f3f4f6; cursor: default;">
         </div>
 
         <div class="form-group">
@@ -99,18 +107,6 @@
   <script src="app.js"></script>
   
   <style>
-    .instructions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    
-    .instruction-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 0;
-    }
     
     .instruction-number {
       background: #4C2A85;
@@ -180,7 +176,5 @@
       color: #6b7280;
     }
   </style>
-
-  
 </body>
 </html>

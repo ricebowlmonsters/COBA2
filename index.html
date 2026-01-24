@@ -3,195 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Input Point & Klaim VCR - Rice Bowl Monster</title>
-  
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  
+  <title>Dashboard Kasir - Rice Bowl Monster</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="app-container">
-    <header class="app-header simple">
-      <h1 class="page-title">Input Point & Klaim VCR</h1>
+  <div class="app-container desktop-layout">
+    <header class="app-header">
+      <button id="sidebar-toggle-btn" class="sidebar-toggle-btn" title="Buka/Tutup Menu">&#10094;</button>
+      <h1 class="page-title" id="main-page-title">Selamat Datang</h1>
+
+      <!-- [BARU] Info User & Lokasi di Kanan Header -->
+      <div style="margin-left: auto; text-align: right; line-height: 1.3;">
+        <div id="header-user-name" style="font-weight: 700; font-size: 14px; color: #374151;"></div>
+        <div id="header-location" style="font-size: 11px; color: #6b7280; font-weight: 500;"></div>
+      </div>
     </header>
 
-    <main class="content">
-      <section class="points-summary">
-        <div class="points-label">Selamat Datang</div>
-        <div class="points-value" id="user-name">User</div>
-        <p style="margin-top: 8px; opacity: 0.9; font-size: 14px;">
-          Pilih fitur yang ingin Anda gunakan
-        </p>
-      </section>
-
-      <section class="feature-grid">
-        <a href="input-point.html" class="feature-card">
-          <div class="feature-icon">💰</div>
-          <h3 class="feature-title">Input Point</h3>
-          <p class="feature-description">
-            Input nominal transaksi untuk menambahkan point ke customer
-          </p>
-          <div class="feature-arrow">→</div>
-        </a>
-
-        <a href="claim-vcr.html" class="feature-card">
-          <div class="feature-icon">🎫</div>
-          <h3 class="feature-title">Klaim VCR</h3>
-          <p class="feature-description">
-            Scan QR code voucher untuk mengklaim hadiah
-          </p>
-          <div class="feature-arrow">→</div>
-        </a>
-
-        <a href="qr_generator.html" class="feature-card">
-          <div class="feature-icon">🔲</div>
-          <h3 class="feature-title">Generator QR Meja</h3>
-          <p class="feature-description">
-            Buat QR code untuk setiap meja yang mengarah ke web utama
-          </p>
-          <div class="feature-arrow">→</div>
-        </a>
-
-        <!-- [BARU] Kartu untuk melihat pesanan masuk -->
-        <a href="orders.html" class="feature-card">
-          <div class="feature-icon">🧾</div>
-          <h3 class="feature-title">Pesanan Masuk</h3>
-          <p class="feature-description">
-            Lihat daftar pesanan yang dibuat oleh pelanggan
-          </p>
-          <div class="feature-arrow">→</div>
-        </a>
-
-        <!-- [BARU] Kartu untuk Laporan Pendapatan -->
-        <a href="revenue-report.html" class="feature-card">
-          <div class="feature-icon">📈</div>
-          <h3 class="feature-title">Laporan Pendapatan</h3>
-          <p class="feature-description">
-            Rekap pendapatan per outlet dan metode pembayaran
-          </p>
-          <div class="feature-arrow">→</div>
-        </a>
-      </section>
-
-      <section class="card">
-        <h3 class="card-title">Cara Menggunakan</h3>
-        <div class="instructions">
-          <div class="instruction-item">
-            <span class="instruction-number">1</span>
-            <span>Pilih fitur yang ingin digunakan (Input Point atau Klaim VCR)</span>
-          </div>
-          <div class="instruction-item">
-            <span class="instruction-number">2</span>
-            <span>Izinkan akses kamera untuk scan QR code</span>
-          </div>
-          <div class="instruction-item">
-            <span class="instruction-number">3</span>
-            <span>Arahkan kamera ke QR code yang valid</span>
-          </div>
-          <div class="instruction-item">
-            <span class="instruction-number">4</span>
-            <span>Konfirmasi aksi yang ingin dilakukan</span>
-          </div>
+    <div class="main-wrapper">
+      <aside class="left-sidebar">
+        <nav class="main-menu">
+          <div class="menu-header">Menu Utama</div>
+          <ul>
+            <li><a href="kasir.html" class="menu-link"><span style="font-size: 16px;">🖥️</span><span class="menu-text">Kasir / Menu</span></a></li>
+            <li><a href="orders.html" class="menu-link"><span style="font-size: 16px;">🧾</span><span class="menu-text">Pesanan Masuk</span></a></li>
+            <li><a href="manage-menu.html" class="menu-link"><span style="font-size: 16px;">🍔</span><span class="menu-text">Kelola Menu</span></a></li>
+            <li><a href="input-point.html" class="menu-link"><span style="font-size: 16px;">💰</span><span class="menu-text">Input Point</span></a></li>
+            <li><a href="revenue-report.html" class="menu-link"><span style="font-size: 16px;">📈</span><span class="menu-text">Laporan Pendapatan</span></a></li>
+            <li><a href="claim-vcr.html" class="menu-link"><span style="font-size: 16px;">🎫</span><span class="menu-text">Validasi Voucher</span></a></li>
+            <li><a href="qr_generator.html" class="menu-link"><span style="font-size: 16px;">🔲</span><span class="menu-text">QR Meja</span></a></li>
+            <li><a href="promo-settings.html" class="menu-link"><span style="font-size: 16px;">🏷️</span><span class="menu-text">Promo & Diskon</span></a></li>
+            <li><a href="manage-rewards.html" class="menu-link"><span style="font-size: 16px;">🎁</span><span class="menu-text">Kelola Hadiah</span></a></li>
+            <li><a href="customer-settings.html" class="menu-link"><span style="font-size: 16px;">📱</span><span class="menu-text">Web Customer</span></a></li>
+            <li><a href="settings.html" class="menu-link"><span style="font-size: 16px;">⚙️</span><span class="menu-text">Pengaturan</span></a></li>
+          </ul>
+        </nav>
+        <div class="sidebar-footer">
+          <a href="login.html" class="menu-link" style="background: #fee2e2; color: #dc2626;" title="Logout">
+            <span>🔐</span><span class="menu-text">Logout</span>
+          </a>
         </div>
-      </section>
+      </aside>
 
-      <section class="card">
-        <a href="login.html" class="btn btn-secondary" style="width: 100%; text-align: center; text-decoration: none;">
-          🔐 Logout
-        </a>
-      </section>
-    </main>
+      <main class="content-frame">
+        <iframe name="content-iframe" id="content-iframe" src="about:blank" frameborder="0"></iframe>
+        <div id="welcome-message">
+          <div class="welcome-icon">👋</div>
+          <h2>Selamat Datang, <span id="user-name">User</span>!</h2>
+          <p>Pilih menu di sebelah kiri untuk memulai.</p>
+        </div>
+      </main>
+    </div>
   </div>
 
   <script src="app.js"></script>
-  
-  <style>
-    .feature-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-    
-    .feature-card {
-      background: white;
-      border-radius: 16px;
-      padding: 24px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-      text-decoration: none;
-      color: inherit;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      transition: all 0.2s;
-      border: 2px solid transparent;
-    }
-    
-    .feature-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 30px rgba(0,0,0,0.15);
-      border-color: #4C2A85;
-    }
-    
-    .feature-icon {
-      font-size: 48px;
-      margin-bottom: 16px;
-    }
-    
-    .feature-title {
-      font-size: 20px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      color: #333;
-    }
-    
-    .feature-description {
-      font-size: 14px;
-      color: #6b7280;
-      margin-bottom: 16px;
-      line-height: 1.5;
-    }
-    
-    .feature-arrow {
-      font-size: 24px;
-      color: #4C2A85;
-      font-weight: bold;
-    }
-    
-    /* CSS untuk Statistik yang sudah dihapus tidak lagi diperlukan */
-    /* .stats-grid, .stat-item, .stat-value, .stat-label bisa dihapus jika styles.css terpisah */
-    
-    .instructions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    
-    .instruction-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px 0;
-    }
-    
-    .instruction-number {
-      background: #4C2A85;
-      color: white;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12px;
-      font-weight: 600;
-      flex-shrink: 0;
-    }
-  </style>
-
   <script>
     // Load user data
     function loadUserData() {
@@ -210,12 +74,141 @@
     document.addEventListener('DOMContentLoaded', () => {
       // Check if user is logged in
       const userData = JSON.parse(localStorage.getItem('rbm_user') || '{}');
-      if (!userData || !userData.username) { // [DIUBAH] Cek username kasir
-        window.location.href = 'login.html'; // [DIUBAH] Arahkan ke login.html, bukan ../index.html
+      if (!userData || !userData.username) {
+        window.location.href = 'login.html';
         return;
       }
+
+      // [BARU] Filter Menu Berdasarkan Role
+      const role = userData.role || 'staff';
+      const allowedMenus = {
+        'owner': ['*'],
+        'manager': ['*'],
+        'staff': ['orders.html', 'claim-vcr.html', 'input-point.html']
+      };
+
+      const menuItems = document.querySelectorAll('.menu-link');
+      menuItems.forEach(link => {
+        const href = link.getAttribute('href');
+        
+        // [BARU] Proteksi Menu Web Customer (Hanya akun Burhan)
+        if (href === 'customer-settings.html' && userData.username !== 'Burhan') {
+            link.parentElement.style.display = 'none';
+            return;
+        }
+
+        const allowed = allowedMenus[role];
+        if (allowed[0] !== '*' && !allowed.includes(href)) {
+            // Sembunyikan menu yang tidak diizinkan
+            link.parentElement.style.display = 'none';
+        }
+      });
+
+      const userNameEl = document.getElementById('user-name');
+      if (userNameEl) userNameEl.textContent = userData.nama || 'User';
+
+      // [BARU] Tampilkan Nama User & Lokasi di Header
+      const headerNameEl = document.getElementById('header-user-name');
+      const headerLocEl = document.getElementById('header-location');
       
-      loadUserData();
+      if (headerNameEl) headerNameEl.textContent = userData.nama || userData.username || 'User';
+      if (headerLocEl) {
+        // Jika Owner, tampilkan 'Semua Lokasi', jika tidak tampilkan outlet user
+        const locText = (userData.role === 'owner') ? '🏢 Semua Lokasi' : `📍 ${userData.outlet ? userData.outlet.charAt(0).toUpperCase() + userData.outlet.slice(1) : '-'}`;
+        headerLocEl.textContent = locText;
+      }
+
+      const menuLinks = document.querySelectorAll('.menu-link');
+      const iframe = document.getElementById('content-iframe');
+      const welcomeMessage = document.getElementById('welcome-message');
+      const pageTitle = document.getElementById('main-page-title');
+      const toggleBtn = document.getElementById('sidebar-toggle-btn');
+      const appContainer = document.querySelector('.app-container');
+
+      menuLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          
+          // [PERBAIKAN] Handle Logout agar tidak terbuka di dalam iframe
+          if (this.getAttribute('href') === 'login.html') {
+            localStorage.removeItem('rbm_user'); // Hapus sesi
+            window.top.location.href = 'login.html'; // Redirect window utama
+            return;
+          }
+
+          // Hapus pesan selamat datang dan tampilkan iframe
+          if (welcomeMessage) welcomeMessage.style.display = 'none';
+          iframe.style.display = 'block';
+
+          // Muat halaman di iframe
+          iframe.src = this.href;
+
+          // [DIUBAH] Ambil innerHTML dari link (termasuk ikon) untuk judul header
+          pageTitle.innerHTML = this.innerHTML;
+
+          // Atur status aktif
+          menuLinks.forEach(l => l.classList.remove('active'));
+          this.classList.add('active');
+
+          // [BARU] Tambahkan title untuk tooltip saat sidebar collapse
+          this.title = this.querySelector('.menu-text').textContent;
+        });
+      });
+
+      // [BARU] Listener saat halaman di dalam iframe selesai dimuat
+      iframe.addEventListener('load', () => {
+        try {
+          const doc = iframe.contentDocument || iframe.contentWindow.document;
+          // Tambahkan class ke body halaman anak agar CSS bisa menyembunyikan header ganda
+          doc.body.classList.add('in-iframe');
+          // Update judul header utama sesuai dengan halaman yang dibuka
+          const childTitle = doc.querySelector('.page-title');
+          if (childTitle) pageTitle.textContent = childTitle.textContent;
+        } catch (e) {
+          // [DIPERBAIKI] Error ini wajar saat membuka file lokal (file://) karena kebijakan keamanan browser.
+          // Kita abaikan saja agar konsol bersih.
+        }
+      });
+
+      // [BARU] Logika untuk toggle sidebar
+      function applySidebarState() {
+        const isCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+        appContainer.classList.toggle('sidebar-collapsed', isCollapsed);
+        toggleBtn.innerHTML = isCollapsed ? '&#10095;' : '&#10094;'; // Panah Kanan (Buka) / Kiri (Tutup)
+      }
+
+      toggleBtn.addEventListener('click', () => {
+        const isCollapsed = appContainer.classList.toggle('sidebar-collapsed');
+        localStorage.setItem('sidebarCollapsed', isCollapsed);
+        toggleBtn.innerHTML = isCollapsed ? '&#10095;' : '&#10094;';
+      });
+
+      // Terapkan status sidebar saat halaman dimuat
+      applySidebarState();
+
+      // [BARU] OTOMATIS DETEKSI LOKASI DARI PENGATURAN (Print Bridge)
+      // Ini memastikan Web App mengikuti settingan LOKASI_AKTIF di print-bridge.js
+      fetch('http://localhost:3000/config')
+        .then(response => response.json())
+        .then(data => {
+          if (data.location) {
+            // Tampilkan Badge Lokasi di sebelah Judul Halaman
+            const badge = document.createElement('span');
+            badge.innerHTML = `📍 ${data.location}`;
+            badge.style.cssText = 'font-size: 0.5em; background-color: #e6fffa; color: #00695c; padding: 4px 8px; border-radius: 4px; margin-left: 10px; vertical-align: middle; border: 1px solid #b2f5ea; font-weight: normal;';
+            pageTitle.appendChild(badge);
+          }
+        })
+        .catch(err => { 
+            console.log('Info: Print Bridge server tidak terdeteksi (Fitur cetak via LAN non-aktif).');
+        });
+
+      // [BARU] Otomatis buka halaman Pesanan Masuk saat aplikasi dibuka/refresh
+      // Ini akan melewati halaman "Selamat Datang"
+      const defaultPage = document.querySelector('a[href="orders.html"]');
+      if (defaultPage) {
+        defaultPage.click();
+      }
     });
   </script>
 </body>

@@ -1,476 +1,326 @@
-1/**
- * Google Apps Script Enhanced untuk Rice Bowl Monster App
- * Mendukung Input Point dan Klaim VCR dengan QR Code
- * 
- * Database: Google Sheets dengan struktur:
- * Kolom A: Nama
- * Kolom B: No Telepon
- * Kolom C: Username
- * Kolom D: Password (jika ada)
- * Kolom E: Jumlah Point
- * Kolom F: Point yang Ditukar
- * Kolom G: Nama Voucher/Merchandise
- * Kolom H: Riwayat Point (JSON)
- * Kolom I: Riwayat Voucher (JSON)
- */
+/******************************************************************************
+ * Rice Bowl Monster - Combined API (Fixed for Custom Headers)
+ ******************************************************************************/
 
-function doPost(e) {
-  try {
-    const data = JSON.parse(e.postData.contents);
-    const action = data.action;
-    
-    switch(action) {
-      case 'login':
-        return handleLogin(data);
-      case 'register':
-        return handleRegister(data);
-      case 'getUserData':
-        return handleGetUserData(data);
-      case 'updatePoints':
-        return handleUpdatePoints(data);
-      case 'addPoints':
-        return handleAddPoints(data);
-      case 'exchangePoints':
-        return handleExchangePoints(data);
-      case 'claimVoucher':
-        return handleClaimVoucher(data);
-      case 'getPointsHistory':
-        return handleGetPointsHistory(data);
-      case 'getVouchersHistory':
-        return handleGetVouchersHistory(data);
-      default:
-        return ContentService.createTextOutput(JSON.stringify({
-          status: 'error',
-          message: 'Action tidak dikenali'
-        })).setMimeType(ContentService.MimeType.JSON);
+// ===== 1. CONFIGURATION: Define Sheet Names Here =====
+const SHEET_USERS = 'users'; 
+const SHEET_MENU = 'menu';
+const SHEET_VOUCHERS = 'vouchers';
+const SHEET_MERCHANDISE = 'merchandise';
+const SHEET_LOCATIONS = 'locations';
+const SHEET_LOG_TUKAR_POIN = 'Log Tukar Poin';
+const SHEET_POINT_HISTORY = 'POINT_HISTORY';
+const SHEET_CLAIMS = 'claims'; 
+
+// ===== 2. CORE HELPER FUNCTIONS =====
+
+function getSheet(name) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    const sheets = ss.getSheets();
+    for (let i = 0; i < sheets.length; i++) {
+      if (sheets[i].getName().toLowerCase() === name.toLowerCase()) {
+        return sheets[i];
+      }
     }
-  } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'error',
-      message: 'Terjadi kesalahan: ' + error.toString()
-    })).setMimeType(ContentService.MimeType.JSON);
+    sh = ss.insertSheet(name);
   }
+  return sh;
 }
+
+function createJsonResponse(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function readHeaderMap(sheet) {
+  const header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  const map = {};
+  header.forEach((h, idx) => {
+    map[String(h).toLowerCase().trim()] = idx + 1;
+  });
+  return map;
+}
+
+function findUserRowByPhone(phone) {
+  const sh = getSheet(SHEET_USERS);
+  const lastRow = sh.getLastRow();
+  const headerMap = readHeaderMap(sh);
+
+  if (lastRow < 2) return { row: -1, data: null, sheet: sh, headerMap: headerMap };
+  
+  // [FIX] Deteksi kolom Phone
+  const phoneCol = headerMap['phone'] || headerMap['no hp'] || headerMap['no telepon'] || 2;
+  
+  // [FIX KRITIKAL] Deteksi kolom Nama
+  // HAPUS 'username' dari fallback agar tidak salah ambil kolom C.
+  // Jika tidak ada header 'nama'/'name', PAKSA ambil Kolom 1 (Kolom A).
+  const namaCol = headerMap['nama'] || headerMap['name'] || headerMap['customer'] || 1;
+  
+  // [FIX] Deteksi kolom Points
+  const pointsCol = headerMap['points sisa'] || headerMap['points'] || headerMap['point'] || headerMap['jumlah point'] || 4;
+
+  const targetDigits = String(phone).replace(/\D+/g, '');
+  const values = sh.getRange(2, 1, lastRow - 1, sh.getLastColumn()).getValues();
+  
+  for (let i = 0; i < values.length; i++) {
+    const rowIndex = i + 2;
+    const pIdx = (phoneCol > 0) ? phoneCol - 1 : 1;
+    const cellVal = values[i][pIdx];
+    
+    const cellStr = cellVal === null || cellVal === undefined ? '' : String(cellVal);
+    const sheetDigits = cellStr.replace(/\D+/g, '');
+
+    if (sheetDigits === targetDigits) {
+      const rowValues = sh.getRange(rowIndex, 1, 1, sh.getLastColumn()).getValues()[0];
+      
+      const user = {
+        phone: cellStr,
+        nama: '',
+        username: '',
+        points: 0
+      };
+      
+      // Ambil Nama (Prioritas Kolom A jika header aneh)
+      if (namaCol > 0 && rowValues[namaCol - 1]) {
+        user.nama = rowValues[namaCol - 1];
+      } else {
+        user.nama = rowValues[0]; // Default mutlak ke kolom pertama
+      }
+
+      // Ambil Username (jika ada)
+      const usernameCol = headerMap['username'];
+      if (usernameCol > 0) {
+         user.username = rowValues[usernameCol - 1];
+      }
+
+      // Ambil Poin
+      if (pointsCol > 0) {
+        user.points = Number(rowValues[pointsCol - 1] || 0);
+      }
+      
+      return { row: rowIndex, data: user, headerMap, sheet: sh };
+    }
+  }
+
+  return { row: -1, data: null, headerMap, sheet: sh };
+}
+
+function getDataFromSheet(sheetName, requiredColumns) {
+  const sheet = getSheet(sheetName);
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+
+  const data = sheet.getDataRange().getValues();
+  const items = [];
+  const headers = data[0].map(h => h.toLowerCase().trim());
+
+  const indices = {};
+  for (const colName in requiredColumns) {
+    const index = headers.indexOf(requiredColumns[colName]);
+    if (index !== -1) indices[colName] = index;
+    else indices[colName] = -1;
+  }
+
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    if (row.join('').trim() !== '') {
+      const item = {};
+      let hasData = false;
+      for (const colName in indices) {
+        if (indices[colName] !== -1) {
+          item[colName] = row[indices[colName]];
+          hasData = true;
+        } else {
+          item[colName] = '';
+        }
+      }
+      if (hasData) items.push(item);
+    }
+  }
+  return items;
+}
+
+function writePointHistory({ phone, nama, amount, source, operator }) {
+  const sheet = getSheet(SHEET_POINT_HISTORY);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(['TIMESTAMP', 'PHONE', 'NAMA', 'AMOUNT', 'SOURCE', 'OPERATOR']);
+  }
+  const now = new Date();
+  sheet.appendRow([now, phone, nama || '', Number(amount || 0), source || 'unknown', operator || 'system']);
+}
+
+// ===== 3. HTTP HANDLERS =====
 
 function doGet(e) {
   try {
-    const phone = e.parameter.phone;
-    if (phone) {
-      return handleGetUserData({ phone: phone });
+    const action = e.parameter.action;
+    if (action === 'getLocations') return handleGetLocations();
+    if (action === 'getMenuData') return handleGetMenuData();
+
+    const phoneNumber = (e.parameter.phone || '').trim();
+    if (phoneNumber) {
+      const { data } = findUserRowByPhone(phoneNumber);
+      if (!data) return createJsonResponse({ status: 'error', message: 'Phone number not registered.' });
+      return createJsonResponse({ status: 'success', data: data });
     }
-    
-    // Untuk testing, return info sheet
-    const sheet = getSheet();
-    const data = sheet.getDataRange().getValues();
-    
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'success',
-      message: 'Google Apps Script berjalan',
-      data: data.slice(0, 5) // Ambil 5 baris pertama untuk testing
-    })).setMimeType(ContentService.MimeType.JSON);
+    return createJsonResponse({ status: 'error', message: 'Invalid request.' });
   } catch (error) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'error',
-      message: 'Terjadi kesalahan: ' + error.toString()
-    })).setMimeType(ContentService.MimeType.JSON);
+    return createJsonResponse({ status: 'error', message: 'Server error: ' + error.message });
   }
 }
 
-function getSheet() {
-  // Spreadsheet ID Anda
-  const SPREADSHEET_ID = '1LCtVFEpN9lT5LYCqbxo-RXF94YZPwuKm_TQbc6rxm68';
-  const SHEET_NAME = 'Users';
-  
-  const spreadsheet = SpreadsheetApp.openById(SPREADSHEET_ID);
-  let sheet = spreadsheet.getSheetByName(SHEET_NAME);
-  
-  // Jika sheet tidak ada, buat sheet baru
-  if (!sheet) {
-    sheet = spreadsheet.insertSheet(SHEET_NAME);
-    // Set header
-    sheet.getRange(1, 1, 1, 9).setValues([[
-      'Nama', 'No Telepon', 'Username', 'Password', 'Point', 
-      'Point Ditukar', 'Nama Voucher/Merchandise', 'Riwayat Point', 'Riwayat Voucher'
-    ]]);
-    // Format header
-    sheet.getRange(1, 1, 1, 9).setFontWeight('bold');
+function doPost(e) {
+  try {
+    const requestData = JSON.parse(e.postData.contents);
+    const action = requestData.action;
+
+    if (!action) throw new Error('Action parameter is missing.');
+
+    switch (action) {
+      case 'register': return handleRegister(requestData);
+      case 'getUserData': return handleGetUserData(requestData);
+      case 'getMenuItems': return handleGetMenuItems();
+      case 'getVoucherData': return handleGetVoucherData();
+      case 'getMerchandiseData': return handleGetMerchandiseData();
+      case 'addPoints': return handleAddPoints(requestData);
+      case 'validateClaimCode': return handleValidateClaimCode(requestData);
+      case 'getMenuData': return handleGetMenuData();
+      
+      case 'redeemReward': 
+      case 'generateClaimCode': 
+        return handleRedeemReward(requestData);
+
+      default: throw new Error('Unknown action: ' + action);
+    }
+
+  } catch (error) {
+    return createJsonResponse({ status: 'error', message: 'Failed to process request: ' + error.message });
   }
-  
-  return sheet;
 }
 
-function handleLogin(data) {
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
+// ===== 4. ACTION HANDLERS =====
+
+function handleRegister(requestData) {
+  const { nama, username } = requestData;
+  if (!nama || !username) throw new Error('Name and Phone Number cannot be empty.');
+  const sheet = getSheet(SHEET_USERS);
+  // Format: Nama, Phone, Username (kosong), Points
+  sheet.appendRow([nama, username, '', 0]);
+  return createJsonResponse({ status: 'success', message: 'Registration successful!' });
+}
+
+function handleGetUserData(requestData) {
+  const phone = requestData.phone;
+  if (!phone) throw new Error("Phone number is required.");
+  const { data } = findUserRowByPhone(phone);
+  if (data) return createJsonResponse({ status: 'success', user: data });
+  return createJsonResponse({ status: 'error', message: 'User not found.' });
+}
+
+function handleGetMenuItems() {
+  const menuItems = getDataFromSheet(SHEET_MENU, { nama: 'nama', harga: 'harga', gambar_url: 'gambar_url', kategori: 'kategori' });
+  return createJsonResponse({ status: 'success', data: menuItems });
+}
+
+function handleGetVoucherData() {
+  const vouchers = getDataFromSheet(SHEET_VOUCHERS, { nama: 'nama', point: 'point', foto: 'foto' });
+  return createJsonResponse({ status: 'success', data: vouchers });
+}
+
+function handleGetMerchandiseData() {
+  const merchandise = getDataFromSheet(SHEET_MERCHANDISE, { nama: 'nama', point: 'point', foto: 'foto' });
+  return createJsonResponse({ status: 'success', data: merchandise });
+}
+
+function handleGetLocations() {
+  try {
+    const locations = getDataFromSheet(SHEET_LOCATIONS, { nama: 'nama', lat: 'lat', lng: 'lng' });
+    return createJsonResponse({ status: 'success', data: locations });
+  } catch (e) { return createJsonResponse({ status: 'success', data: [] }); }
+}
+
+function handleRedeemReward(requestData) {
+  const { phone, reward, cost, nama } = requestData;
+  const rewardCost = parseInt(cost);
+
+  if (!phone || !reward || isNaN(rewardCost)) {
+    return createJsonResponse({ status: 'error', message: 'Data tidak lengkap (phone/reward/cost).' });
+  }
   
-  const phoneNumber = data.username;
-  
-  // Cari user berdasarkan nomor telepon (kolom B)
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    const storedPhone = row[1]; // Kolom B (No Telepon)
+  const { row, data, headerMap, sheet } = findUserRowByPhone(phone);
+  if (!data) return createJsonResponse({ status: 'error', message: 'User tidak ditemukan.' });
+
+  const pointsCol = headerMap['points sisa'] || headerMap['points'] || headerMap['point'] || 4;
+  const currentPoints = parseInt(data.points || 0);
+
+  if (currentPoints >= rewardCost) {
+    const newPoints = currentPoints - rewardCost;
+    sheet.getRange(row, pointsCol).setValue(newPoints);
     
-    if (storedPhone === phoneNumber) {
-      // User ditemukan, simpan session
-      const userData = {
-        nama: row[0], // Kolom A
-        phone: row[1], // Kolom B
-        username: row[2], // Kolom C
-        points: row[4] || 0 // Kolom E
-      };
-      
-      // Simpan ke PropertiesService untuk session
-      PropertiesService.getScriptProperties().setProperty('current_user', JSON.stringify(userData));
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        message: 'Login berhasil',
-        data: userData
-      })).setMimeType(ContentService.MimeType.JSON);
+    const customerName = nama || data.nama || '';
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let logSheet = ss.getSheetByName(SHEET_LOG_TUKAR_POIN);
+    
+    if (!logSheet) {
+      logSheet = ss.insertSheet(SHEET_LOG_TUKAR_POIN);
+      logSheet.appendRow(['TIMESTAMP', 'PHONE', 'NAMA', 'REWARD', 'COST', 'CODE']); 
+    } else if (logSheet.getLastRow() === 0) {
+      logSheet.appendRow(['TIMESTAMP', 'PHONE', 'NAMA', 'REWARD', 'COST', 'CODE']);
     }
+
+    const uniqueCode = reward.substring(0,3).toUpperCase() + '-' + Math.floor(Math.random() * 10000);
+    logSheet.appendRow([new Date(), phone, customerName, reward, rewardCost, uniqueCode]);
+
+    writePointHistory({
+      phone: phone,
+      nama: customerName,
+      amount: -rewardCost,
+      source: 'Redeem: ' + reward,
+      operator: 'System'
+    });
+
+    return createJsonResponse({ 
+      status: 'success', 
+      message: 'Penukaran berhasil.', 
+      newPoints: newPoints,
+      data: {
+        code: uniqueCode,
+        claimTime: new Date()
+      }
+    });
+  } else {
+    return createJsonResponse({ status: 'error', message: 'Poin tidak cukup.' });
   }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'Nomor telepon tidak terdaftar'
-  })).setMimeType(ContentService.MimeType.JSON);
 }
 
-function handleRegister(data) {
-  const sheet = getSheet();
-  
-  const nama = data.nama;
-  const phoneNumber = data.username;
-  
-  // Cek apakah nomor telepon sudah terdaftar
-  const values = sheet.getDataRange().getValues();
-  for (let i = 1; i < values.length; i++) {
-    if (values[i][1] === phoneNumber) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'error',
-        message: 'Nomor telepon sudah terdaftar'
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  // Tambahkan user baru
-  const newRow = [
-    nama, 
-    phoneNumber, 
-    phoneNumber, 
-    '', // Password kosong
-    0,  // Point awal
-    0,  // Point ditukar
-    '', // Voucher kosong
-    '[]', // Riwayat point kosong
-    '[]'  // Riwayat voucher kosong
-  ];
-  sheet.appendRow(newRow);
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'success',
-    message: 'Registrasi berhasil'
-  })).setMimeType(ContentService.MimeType.JSON);
+function handleAddPoints(requestData) {
+  const { phone, nominal, points, source, operator, nama } = requestData;
+  const cleanPhone = String(phone || '').trim();
+  const addPoints = Number(points || 0);
+
+  if (!cleanPhone) return createJsonResponse({ status: 'error', message: 'phone is required' });
+  if (!(addPoints > 0)) return createJsonResponse({ status: 'error', message: 'points must be > 0' });
+
+  const { row, data, headerMap, sheet } = findUserRowByPhone(cleanPhone);
+  if (!data) return createJsonResponse({ status: 'error', message: 'Customer not found.' });
+
+  const pointsCol = headerMap['points sisa'] || headerMap['points'] || headerMap['point'] || 4;
+  const currentPoints = data.points;
+  const newPoints = currentPoints + addPoints;
+  sheet.getRange(row, pointsCol).setValue(newPoints);
+
+  const customerName = nama || data.nama || '';
+  writePointHistory({ phone: cleanPhone, nama: customerName, amount: addPoints, source: source, operator: operator });
+
+  return createJsonResponse({ status: 'success', data: { phone: cleanPhone, points_before: currentPoints, points_after: newPoints, added: addPoints } });
 }
 
-function handleGetUserData(data) {
-  const phoneNumber = data.phone;
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user berdasarkan nomor telepon
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        data: {
-          nama: row[0],
-          phone: row[1],
-          username: row[2],
-          points: row[4] || 0,
-          points_sisa: row[4] || 0
-        }
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
+function handleValidateClaimCode(data) {
+  return createJsonResponse({ status: 'success', message: 'Fitur validasi belum diaktifkan sepenuhnya.' });
 }
 
-function handleAddPoints(data) {
-  const phoneNumber = data.phone;
-  const amount = data.amount;
-  const source = data.source || 'qr_scan';
-  
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user dan tambahkan points
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      const currentPoints = row[4] || 0;
-      const newPoints = currentPoints + amount;
-      
-      // Update points di kolom E
-      sheet.getRange(i + 1, 5).setValue(newPoints);
-      
-      // Update riwayat point di kolom H
-      const pointsHistory = JSON.parse(row[7] || '[]');
-      const newEntry = {
-        id: Date.now(),
-        amount: amount,
-        source: source,
-        timestamp: new Date().toISOString(),
-        userId: phoneNumber
-      };
-      pointsHistory.unshift(newEntry);
-      sheet.getRange(i + 1, 8).setValue(JSON.stringify(pointsHistory));
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        message: 'Points berhasil ditambahkan',
-        data: {
-          addedPoints: amount,
-          newPoints: newPoints,
-          pointsHistory: pointsHistory.slice(0, 10) // Return last 10 entries
-        }
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
+function handleGetMenuData() {
+  return createJsonResponse({ status: 'success', data: { riceBowl: [], mie: [], minuman: [], esCampur: [], gorengan: [] } });
 }
-
-function handleClaimVoucher(data) {
-  const phoneNumber = data.phone;
-  const voucherCode = data.voucherCode;
-  
-  // Parse voucher code
-  const voucherData = parseVoucherCode(voucherCode);
-  if (!voucherData) {
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'error',
-      message: 'Format kode voucher tidak valid'
-    })).setMimeType(ContentService.MimeType.JSON);
-  }
-  
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      // Simpan voucher ke riwayat
-      const vouchersHistory = JSON.parse(row[8] || '[]');
-      const newVoucher = {
-        id: Date.now(),
-        code: voucherCode,
-        voucherId: voucherData.voucherId,
-        name: getVoucherName(voucherData.voucherId),
-        description: getVoucherDescription(voucherData.voucherId),
-        value: getVoucherValue(voucherData.voucherId),
-        timestamp: new Date().toISOString(),
-        status: 'active'
-      };
-      vouchersHistory.unshift(newVoucher);
-      sheet.getRange(i + 1, 9).setValue(JSON.stringify(vouchersHistory));
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        message: 'Voucher berhasil diklaim',
-        data: {
-          voucher: newVoucher,
-          vouchersHistory: vouchersHistory.slice(0, 10) // Return last 10 entries
-        }
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleGetPointsHistory(data) {
-  const phoneNumber = data.phone;
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      const pointsHistory = JSON.parse(row[7] || '[]');
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        data: pointsHistory
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleGetVouchersHistory(data) {
-  const phoneNumber = data.phone;
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      const vouchersHistory = JSON.parse(row[8] || '[]');
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        data: vouchersHistory
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleUpdatePoints(data) {
-  const phoneNumber = data.phone;
-  const newPoints = data.points;
-  
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user dan update points
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      sheet.getRange(i + 1, 5).setValue(newPoints); // Update kolom E
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        message: 'Points berhasil diupdate',
-        newPoints: newPoints
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-function handleExchangePoints(data) {
-  const phoneNumber = data.phone;
-  const pointsToExchange = data.points;
-  const itemName = data.itemName;
-  const itemType = data.itemType; // 'voucher' atau 'merchandise'
-  
-  const sheet = getSheet();
-  const values = sheet.getDataRange().getValues();
-  
-  // Cari user dan update points serta voucher/merchandise
-  for (let i = 1; i < values.length; i++) {
-    const row = values[i];
-    if (row[1] === phoneNumber) {
-      const currentPoints = row[4] || 0;
-      const newPoints = currentPoints - pointsToExchange;
-      
-      // Update points di kolom E
-      sheet.getRange(i + 1, 5).setValue(newPoints);
-      
-      // Update point ditukar di kolom F
-      const currentExchangedPoints = row[5] || 0;
-      const newExchangedPoints = currentExchangedPoints + pointsToExchange;
-      sheet.getRange(i + 1, 6).setValue(newExchangedPoints);
-      
-      // Update nama voucher/merchandise di kolom G
-      const currentItems = row[6] || '';
-      const newItem = `${itemName} (${itemType}) - ${new Date().toLocaleDateString()}`;
-      const updatedItems = currentItems ? `${currentItems}; ${newItem}` : newItem;
-      sheet.getRange(i + 1, 7).setValue(updatedItems);
-      
-      return ContentService.createTextOutput(JSON.stringify({
-        status: 'success',
-        message: 'Points berhasil ditukar',
-        newPoints: newPoints,
-        exchangedPoints: newExchangedPoints,
-        exchangedItem: newItem
-      })).setMimeType(ContentService.MimeType.JSON);
-    }
-  }
-  
-  return ContentService.createTextOutput(JSON.stringify({
-    status: 'error',
-    message: 'User tidak ditemukan'
-  })).setMimeType(ContentService.MimeType.JSON);
-}
-
-// Helper functions
-function parseVoucherCode(code) {
-  const parts = code.split('_');
-  if (parts.length !== 4 || parts[0] !== 'VCR') {
-    return null;
-  }
-
-  return {
-    type: 'voucher',
-    timestamp: parseInt(parts[1]),
-    voucherId: parts[2],
-    userId: parts[3]
-  };
-}
-
-function getVoucherName(voucherId) {
-  // Mapping voucher ID ke nama voucher
-  const voucherNames = {
-    'VOUCHER123': 'Voucher Diskon 10%',
-    'VOUCHER456': 'Gratis Es Teh',
-    'VOUCHER789': 'Potongan Rp 5.000',
-    'VOUCHER101': 'Gantungan Kunci RBM',
-    'VOUCHER102': 'Tote Bag Monster'
-  };
-  
-  return voucherNames[voucherId] || 'Voucher ' + voucherId;
-}
-
-function getVoucherDescription(voucherId) {
-  // Mapping voucher ID ke deskripsi
-  const voucherDescriptions = {
-    'VOUCHER123': 'Dapatkan diskon 10% untuk pembelian minimal Rp 50.000',
-    'VOUCHER456': 'Gratis 1 es teh untuk pembelian apapun',
-    'VOUCHER789': 'Potongan harga Rp 5.000 untuk pembelian minimal Rp 25.000',
-    'VOUCHER101': 'Gantungan kunci eksklusif Rice Bowl Monster',
-    'VOUCHER102': 'Tote bag keren dengan logo Rice Bowl Monster'
-  };
-  
-  return voucherDescriptions[voucherId] || 'Voucher hadiah dari Rice Bowl Monster';
-}
-
-function getVoucherValue(voucherId) {
-  // Mapping voucher ID ke nilai voucher
-  const voucherValues = {
-    'VOUCHER123': 10000,
-    'VOUCHER456': 5000,
-    'VOUCHER789': 5000,
-    'VOUCHER101': 15000,
-    'VOUCHER102': 25000
-  };
-  
-  return voucherValues[voucherId] || 0;
-}
-
