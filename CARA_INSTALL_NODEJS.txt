@@ -1,104 +1,376 @@
-================================================================================
-  CARA INSTALL NODE.JS - PANDUAN LENGKAP
-================================================================================
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Menu - Rice Bowl Monster</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4C2A85;
+            --bg: #f8f9fa;
+            --text: #1f2937;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding-bottom: 80px; /* Space for bottom cart */
+        }
+        .header {
+            background: white;
+            padding: 16px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand { font-weight: 700; font-size: 18px; color: var(--primary); }
+        
+        .category-scroll {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 16px;
+            background: white;
+            scrollbar-width: none; /* Hide scrollbar Firefox */
+        }
+        .category-scroll::-webkit-scrollbar { display: none; } /* Hide scrollbar Chrome */
+        
+        .cat-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: #f3f4f6;
+            color: #4b5563;
+            font-size: 13px;
+            font-weight: 600;
+            border: none;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .cat-btn.active {
+            background: var(--primary);
+            color: white;
+        }
 
-LANGKAH 1: DOWNLOAD NODE.JS
-----------------------------
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 16px;
+            padding: 16px;
+        }
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+        }
+        .prod-img {
+            width: 100%;
+            height: 120px;
+            object-fit: cover;
+            background: #e5e7eb;
+        }
+        .prod-info { padding: 10px; flex: 1; display: flex; flex-direction: column; }
+        .prod-name { font-weight: 600; font-size: 14px; margin-bottom: 4px; line-height: 1.3; }
+        .prod-price { color: var(--primary); font-weight: 700; font-size: 14px; margin-top: auto; }
+        .add-btn {
+            margin-top: 8px;
+            width: 100%;
+            padding: 8px;
+            background: white;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .add-btn:active { background: var(--primary); color: white; }
 
-1. Buka browser (Chrome/Firefox/Edge)
+        /* Bottom Cart Bar */
+        .cart-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: white;
+            padding: 12px 16px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+        .cart-bar.show { transform: translateY(0); }
+        .cart-info { font-size: 14px; }
+        .cart-total { font-weight: 700; font-size: 16px; color: var(--primary); }
+        .checkout-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
 
-2. Ketik di address bar: nodejs.org
-   ATAU klik: https://nodejs.org
+        /* Modal Checkout */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none; justify-content: center; align-items: flex-end;
+            z-index: 100;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-sheet {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 20px 20px 0 0;
+            padding: 20px;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+        .form-input, .form-select {
+            width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; box-sizing: border-box;
+        }
+        .cart-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
 
-3. Di halaman depan, Anda akan lihat 2 tombol hijau:
-   - "LTS" (di kiri) - RECOMMENDED ✅
-   - "Current" (di kanan)
+        /* [BARU] Style Bottom Nav */
+        .bottom-nav {
+            position: fixed; bottom: 16px; left: 16px; right: 16px;
+            background: white; border-radius: 50px;
+            display: grid; grid-template-columns: repeat(6, 1fr);
+            padding: 6px 8px; z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .bottom-link {
+            display: flex; flex-direction: column; align-items: center;
+            text-decoration: none; color: #888; padding: 6px 4px;
+            font-size: 10px; gap: 4px;
+        }
+        .bottom-link .icon { font-size: 18px; }
+        .bottom-link.active { color: #4C2A85; font-weight: 600; }
+    </style>
+</head>
+<body>
 
-4. Klik tombol "LTS" (yang di kiri)
-   Ini akan download versi yang stabil dan direkomendasikan
+    <div class="header">
+        <div class="brand">Rice Bowl Monster</div>
+        <select id="outlet-select" style="border:none; background:#f3f4f6; padding:4px 8px; border-radius:6px; font-size:12px;">
+            <option value="sidoarjo">📍 Sidoarjo</option>
+            <option value="surabaya">📍 Surabaya</option>
+        </select>
+    </div>
 
-5. File akan mulai download (ukuran sekitar 30-40 MB)
-   Biasanya tersimpan di folder "Downloads"
+    <div class="category-scroll">
+        <button class="cat-btn active" onclick="filterMenu('all', this)">Semua</button>
+        <button class="cat-btn" onclick="filterMenu('MAKANAN', this)">Makanan</button>
+        <button class="cat-btn" onclick="filterMenu('MINUMAN', this)">Minuman</button>
+        <button class="cat-btn" onclick="filterMenu('SNACK', this)">Snack</button>
+    </div>
 
-================================================================================
-  LANGKAH 2: INSTALL NODE.JS
-----------------------------
+    <div id="menu-container" class="menu-grid">
+        <!-- Produk akan muncul di sini -->
+        <div style="grid-column:1/-1; text-align:center; padding:40px; color:#9ca3af;">Memuat menu...</div>
+    </div>
 
-1. Buka folder "Downloads" (atau cek di mana file tersimpan)
+    <div id="cart-bar" class="cart-bar">
+        <div class="cart-info">
+            <div id="cart-count" style="font-size:12px; color:#6b7280;">0 Item</div>
+            <div id="cart-total" class="cart-total">Rp 0</div>
+        </div>
+        <button class="checkout-btn" onclick="openCheckout()">Pesan Sekarang</button>
+    </div>
 
-2. Cari file yang namanya seperti: node-v18.17.0-x64.msi
-   (angka versi mungkin berbeda, tapi bentuknya seperti itu)
+    <nav class="bottom-nav">
+        <a class="bottom-link active" href="index.html"> <span class="icon">🏠</span> <span>Home</span> </a>
+        <a class="bottom-link" href="tukarpoint.html"> <span class="icon">🎁</span> <span>Tukar Poin</span> </a>
+        <a class="bottom-link" href="diskon.html"> <span class="icon">🏷️</span> <span>Diskon</span> </a>
+        <a class="bottom-link" href="riwayat.html"> <span class="icon">🧾</span> <span>Riwayat</span> </a>
+        <a class="bottom-link" href="lokasi.html"> <span class="icon">📍</span> <span>Lokasi</span> </a>
+        <a class="bottom-link" href="akun.html"> <span class="icon">👤</span> <span>Akun</span> </a>
+    </nav>
 
-3. Double klik file tersebut
+    <!-- Modal Checkout -->
+    <div id="checkout-modal" class="modal-overlay">
+        <div class="modal-sheet">
+            <h3 style="margin-top:0;">Konfirmasi Pesanan</h3>
+            <div id="checkout-items" style="max-height:150px; overflow-y:auto; margin-bottom:16px; border-bottom:1px solid #eee; padding-bottom:10px;"></div>
+            
+            <form id="order-form">
+                <div class="form-group">
+                    <label class="form-label">Nama Pemesan</label>
+                    <input type="text" id="cust-name" class="form-input" required placeholder="Nama Anda">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Tipe Pesanan</label>
+                    <select id="order-type" class="form-select" onchange="toggleTableInput()">
+                        <option value="Dine-in">Makan di Tempat (Dine-in)</option>
+                        <option value="Take-away">Bawa Pulang (Take-away)</option>
+                    </select>
+                </div>
+                <div class="form-group" id="table-input-group">
+                    <label class="form-label">Nomor Meja</label>
+                    <input type="number" id="table-num" class="form-input" placeholder="Contoh: 5">
+                </div>
+                <button type="submit" class="checkout-btn" style="width:100%;">Kirim Pesanan</button>
+                <button type="button" onclick="closeCheckout()" style="width:100%; background:none; border:none; color:#6b7280; padding:10px; margin-top:8px;">Batal</button>
+            </form>
+        </div>
+    </div>
 
-4. Window instalasi akan muncul
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDWQG53tP2zKILTwPSJQpiVzFNyvYLxLqw",
+            authDomain: "ricebowlmonst.firebaseapp.com",
+            databaseURL: "https://ricebowlmonst-default-rtdb.firebaseio.com",
+            projectId: "ricebowlmonst",
+            storageBucket: "ricebowlmonst.firebasestorage.app",
+            messagingSenderId: "723669558962",
+            appId: "1:723669558962:web:c17a1a4683a86cc5a88bab"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
 
-5. Klik "Next" (atau "Berikutnya")
+        let allProducts = [];
+        let cart = {}; // { productId: { ...product, qty: 1 } }
 
-6. Centang "I accept the terms..." → Klik "Next"
+        // Load Products
+        db.ref('products').on('value', snap => {
+            const val = snap.val();
+            allProducts = [];
+            if(val) {
+                Object.keys(val).forEach(key => {
+                    if(val[key].available !== false && val[key].available !== 'false') {
+                        allProducts.push({ id: key, ...val[key] });
+                    }
+                });
+            }
+            renderMenu('all');
+        });
 
-7. Pilih folder instalasi (biarkan default) → Klik "Next"
+        function renderMenu(category) {
+            const container = document.getElementById('menu-container');
+            container.innerHTML = '';
+            
+            const filtered = category === 'all' 
+                ? allProducts 
+                : allProducts.filter(p => (p.category || 'LAIN-LAIN') === category);
 
-8. Biarkan semua opsi default (centang semua) → Klik "Next"
+            if(filtered.length === 0) {
+                container.innerHTML = '<div style="grid-column:1/-1; text-align:center; padding:40px; color:#9ca3af;">Menu tidak ditemukan.</div>';
+                return;
+            }
 
-9. Klik "Install"
-   
-10. Tunggu sampai selesai (sekitar 1-2 menit)
+            filtered.forEach(p => {
+                const div = document.createElement('div');
+                div.className = 'product-card';
+                div.innerHTML = `
+                    <img src="${p.image || 'https://via.placeholder.com/150'}" class="prod-img" loading="lazy">
+                    <div class="prod-info">
+                        <div class="prod-name">${p.name}</div>
+                        <div class="prod-price">Rp ${parseInt(p.price).toLocaleString('id-ID')}</div>
+                        <button class="add-btn" onclick="addToCart('${p.id}')">TAMBAH</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
 
-11. Klik "Finish"
+        window.filterMenu = function(cat, btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderMenu(cat);
+        }
 
-12. RESTART KOMPUTER ANDA (penting!)
+        window.addToCart = function(id) {
+            const prod = allProducts.find(p => p.id === id);
+            if(!prod) return;
 
-================================================================================
-  LANGKAH 3: CEK APAKAH BERHASIL
----------------------------------
+            if(cart[id]) {
+                cart[id].qty++;
+            } else {
+                cart[id] = { ...prod, qty: 1 };
+            }
+            updateCartUI();
+        }
 
-Setelah restart komputer:
+        function updateCartUI() {
+            const items = Object.values(cart);
+            const totalQty = items.reduce((sum, item) => sum + item.qty, 0);
+            const totalPrice = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-1. Tekan tombol: Windows + R
-   (Tekan tombol Windows dan R bersamaan)
+            document.getElementById('cart-count').textContent = `${totalQty} Item`;
+            document.getElementById('cart-total').textContent = `Rp ${totalPrice.toLocaleString('id-ID')}`;
+            
+            const bar = document.getElementById('cart-bar');
+            if(totalQty > 0) bar.classList.add('show');
+            else bar.classList.remove('show');
+        }
 
-2. Ketik: cmd
-   (Tidak perlu huruf besar)
+        window.openCheckout = function() {
+            const modal = document.getElementById('checkout-modal');
+            const list = document.getElementById('checkout-items');
+            list.innerHTML = '';
+            
+            Object.values(cart).forEach(item => {
+                list.innerHTML += `
+                    <div class="cart-item">
+                        <span>${item.name} x${item.qty}</span>
+                        <strong>Rp ${(item.price * item.qty).toLocaleString('id-ID')}</strong>
+                    </div>
+                `;
+            });
+            modal.classList.add('show');
+        }
 
-3. Tekan Enter
+        window.closeCheckout = function() {
+            document.getElementById('checkout-modal').classList.remove('show');
+        }
 
-4. Window hitam akan muncul (Command Prompt)
+        window.toggleTableInput = function() {
+            const type = document.getElementById('order-type').value;
+            document.getElementById('table-input-group').style.display = type === 'Dine-in' ? 'block' : 'none';
+        }
 
-5. Ketik: node --version
-   (Tidak perlu huruf besar, pakai spasi setelah node)
+        document.getElementById('order-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const outlet = document.getElementById('outlet-select').value;
+            const name = document.getElementById('cust-name').value;
+            const type = document.getElementById('order-type').value;
+            const table = document.getElementById('table-num').value;
 
-6. Tekan Enter
+            const orderData = {
+                date: firebase.database.ServerValue.TIMESTAMP,
+                status: 'Baru',
+                payment: { method: 'Tunai', total: Object.values(cart).reduce((s, i) => s + (i.price * i.qty), 0) },
+                details: { type: type, tableNumber: table || '-', customerName: name },
+                items: Object.values(cart).map(i => ({ name: i.name, price: i.price, quantity: i.qty }))
+            };
 
-7. Harus muncul angka seperti: v18.17.0
-   
-   ✅ JIKA MUNCUL ANGKA = BERHASIL!
-   ❌ JIKA MUNCUL ERROR = coba langkah berikutnya
-
-================================================================================
-  MASALAH? COBA INI:
--------------------
-
-Jika setelah install, node --version masih error:
-
-1. Pastikan sudah RESTART komputer
-
-2. Coba lagi buka Command Prompt baru (tutup yang lama, buka yang baru)
-
-3. Jika masih error, coba install ulang Node.js:
-   - Uninstall dulu dari Control Panel
-   - Install lagi dari nodejs.org
-
-4. Pastikan download versi Windows (.msi), bukan Mac atau Linux
-
-================================================================================
-  SETELAH NODE.JS TERINSTALL:
-----------------------------
-
-Langkah berikutnya:
-1. Jalankan lagi: CEK_SIAP_ATAU_TIDAK.bat
-2. Harus muncul: [OK] Node.js terinstall
-3. Lalu lanjut ke: npm install
-
-================================================================================
-
+            db.ref(`orders/${outlet}`).push(orderData).then(() => {
+                alert('Pesanan berhasil dikirim! Mohon tunggu konfirmasi kasir.');
+                cart = {};
+                updateCartUI();
+                closeCheckout();
+                document.getElementById('order-form').reset();
+            });
+        });
+    </script>
+</body>
+</html>

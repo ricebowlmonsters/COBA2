@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ketentuan Layanan - Rice Bowl Monster</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        .content-section {
+            padding: 16px;
+        }
+        .content-section h3 {
+            margin-top: 24px;
+            margin-bottom: 8px;
+        }
+        .content-section p, .content-section li {
+            font-size: 14px;
+            line-height: 1.6;
+            color: #333;
+        }
+        .content-section ul {
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header simple">
+        <a href="akun.html" class="back-btn" aria-label="Kembali">❮</a>
+        <h1 class="page-title">Ketentuan Layanan</h1>
+    </header>
+
+    <main class="content">
+        <section class="content-section">
+            <h2>Syarat dan Ketentuan Pengguna</h2>
+            <p>Terakhir diperbarui: 14 Oktober 2025</p>
+            <p>Harap baca Syarat dan Ketentuan ini dengan saksama sebelum menggunakan layanan kami.</p>
+
+            <h3>1. Akun Pengguna</h3>
+            <p>Dengan mendaftar, Anda setuju untuk memberikan informasi yang akurat dan lengkap. Anda bertanggung jawab penuh atas semua aktivitas yang terjadi di bawah akun Anda.</p>
+
+            <h3>2. Pengumpulan dan Penggunaan Poin</h3>
+            <ul>
+                <li>Poin diperoleh dari setiap transaksi yang valid di outlet Rice Bowl Monster.</li>
+                <li>Poin tidak dapat diuangkan atau ditransfer ke akun lain.</li>
+                <li>Manajemen berhak mengubah skema perolehan dan penukaran poin sewaktu-waktu tanpa pemberitahuan sebelumnya.</li>
+            </ul>
+
+            <h3>3. Penghapusan Akun</h3>
+            <p>Anda dapat menghapus akun Anda kapan saja melalui menu Akun. Penghapusan akun akan menghilangkan semua data poin yang tersimpan secara permanen.</p>
+
+            <h3>4. Batasan Tanggung Jawab</h3>
+            <p>Layanan ini disediakan "sebagaimana adanya". Kami tidak bertanggung jawab atas kehilangan data atau kerusakan lain yang mungkin timbul dari penggunaan aplikasi ini.</p>
+
+            </section>
+    </main>
+
+    <!-- [BARU] Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDWQG53tP2zKILTwPSJQpiVzFNyvYLxLqw",
+            authDomain: "ricebowlmonst.firebaseapp.com",
+            databaseURL: "https://ricebowlmonst-default-rtdb.firebaseio.com",
+            projectId: "ricebowlmonst",
+            storageBucket: "ricebowlmonst.firebasestorage.app",
+            messagingSenderId: "723669558962",
+            appId: "1:723669558962:web:c17a1a4683a86cc5a88bab"
+        };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        db.ref('customer_app_settings/account_page/terms_content').on('value', snap => {
+            const content = snap.val();
+            if (content) document.querySelector('.content-section').innerHTML = content;
+        });
+    </script>
+</body>
+</html>

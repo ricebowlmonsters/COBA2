@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pertanyaan Umum - Rice Bowl Monster</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Gaya khusus untuk halaman FAQ */
+        .faq-section {
+            padding: 16px;
+        }
+        .accordion {
+            background-color: #f9f9f9;
+            color: #444;
+            cursor: pointer;
+            padding: 18px;
+            width: 100%;
+            border: none;
+            text-align: left;
+            outline: none;
+            font-size: 15px;
+            transition: 0.4s;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .accordion:after {
+            content: '\\002B'; /* Unicode untuk tanda plus */
+            color: #777;
+            font-weight: bold;
+            float: right;
+            margin-left: 5px;
+        }
+        .accordion.active:after {
+            content: "\\2212"; /* Unicode untuk tanda minus */
+        }
+        .panel {
+            padding: 0 18px;
+            background-color: white;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.2s ease-out;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 8px;
+        }
+        .panel p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        (function(){
+            try{
+                var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+                var isReload = nav ? nav.type === 'reload' : (performance && performance.navigation && performance.navigation.type === 1);
+                if(isReload){ window.location.replace('home.html'); }
+            }catch(e){}_
+        })();
+    </script>
+    <header class="app-header simple">
+        <a href="akun.html" class="back-btn" aria-label="Kembali">❮</a>
+        <h1 class="page-title">Pertanyaan Umum</h1>
+    </header>
+
+    <main class="content">
+        <section class="faq-section">
+            
+            <button class="accordion">Bagaimana cara mendapatkan poin?</button>
+            <div class="panel">
+                <p>Untuk setiap transaksi makan di tempat (dine-in) di Restoran Rice Bowl Monsters, harap beri tahu kasir jika Anda adalah member.</p>
+            </div>
+
+            <button class="accordion">Apa fungsi poin yang saya kumpulkan?</button>
+            <div class="panel">
+                <p>Poin yang Anda kumpulkan dapat ditukarkan dengan berbagai macam hadiah menarik, seperti diskon, produk gratis, atau merchandise eksklusif. Cek halaman "Tukar Poin" untuk melihat hadiah yang tersedia.</p>
+            </div>
+
+            <button class="accordion">Apakah poin memiliki masa berlaku?</button>
+            <div class="panel">
+                <p>Poin Anda tidak memiliki masa berlaku dan tidak akan hangus. Anda dapat mengumpulkan dan menukarkannya kapan saja.</p>
+            </div>
+            
+            <button class="accordion">Bagaimana jika saya lupa password?</button>
+            <div class="panel">
+                <p>Saat ini, aplikasi kami menggunakan sistem login sederhana berbasis perangkat. Jika Anda berganti perangkat, Anda dapat login dengan nomer yang sama. Data poin Anda tersimpan secara lokal di perangkat Anda.</p>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- [BARU] Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+    <script>
+        function initAccordion() {
+            const acc = document.getElementsByClassName("accordion");
+            for (let i = 0; i < acc.length; i++) {
+                // Remove old listeners to avoid duplicates if re-init
+                const newEl = acc[i].cloneNode(true);
+                acc[i].parentNode.replaceChild(newEl, acc[i]);
+                
+                newEl.addEventListener("click", function() {
+                    const allAcc = document.getElementsByClassName("accordion");
+                    for (let j = 0; j < allAcc.length; j++) {
+                        if (this !== allAcc[j]) {
+                            allAcc[j].classList.remove("active");
+                            allAcc[j].nextElementSibling.style.maxHeight = null;
+                        }
+                    }
+                    this.classList.toggle("active");
+                    const panel = this.nextElementSibling;
+                    if (panel.style.maxHeight) {
+                        panel.style.maxHeight = null;
+                    } else {
+                        panel.style.maxHeight = panel.scrollHeight + "px";
+                    }
+                });
+            }
+        }
+        initAccordion();
+
+        const firebaseConfig = { apiKey: "AIzaSyDWQG53tP2zKILTwPSJQpiVzFNyvYLxLqw", authDomain: "ricebowlmonst.firebaseapp.com", databaseURL: "https://ricebowlmonst-default-rtdb.firebaseio.com", projectId: "ricebowlmonst", storageBucket: "ricebowlmonst.firebasestorage.app", messagingSenderId: "723669558962", appId: "1:723669558962:web:c17a1a4683a86cc5a88bab" };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        db.ref('customer_app_settings/account_page/faq_content').on('value', snap => {
+            const faqs = snap.val();
+            if (faqs && Array.isArray(faqs) && faqs.length > 0) {
+                document.querySelector('.faq-section').innerHTML = faqs.map(item => `<button class="accordion">${item.q}</button><div class="panel"><p>${item.a}</p></div>`).join('');
+                initAccordion();
+            }
+        });
+    </script>
+</body>
+</html>
