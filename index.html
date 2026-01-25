@@ -613,6 +613,29 @@
     padding: 0; /* [DIUBAH] Hapus padding agar centering sempurna */
 }
 
+/* [BARU] Skeleton Loading Animation */
+@keyframes skeleton-loading {
+  0% { background-color: #f3f4f6; }
+  50% { background-color: #e5e7eb; }
+  100% { background-color: #f3f4f6; }
+}
+.skeleton { animation: skeleton-loading 1.5s infinite ease-in-out; }
+.skeleton-card {
+  flex: 0 0 160px;
+  border-radius: 12px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-right: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.skeleton-img { width: 100%; height: 110px; }
+.skeleton-body { padding: 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.skeleton-text { height: 12px; border-radius: 4px; }
+.skeleton-title { width: 80%; height: 14px; margin-bottom: 4px; }
+.skeleton-price { width: 40%; height: 14px; margin-top: auto; }
+
 /* Lipatan 3D (tidak perlu diubah) */
 .fav-badge::after {
   content: '';
@@ -733,6 +756,124 @@
     .popup-buttons button { padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .popup-buttons .btn-save { background-color: var(--primary); color: white; }
 
+    /* [BARU] AI Chat Styles */
+    .ai-chat-trigger {
+        position: fixed;
+        bottom: 180px; /* [DIUBAH] Lebih tinggi agar tidak tertutup */
+        right: 20px;
+        background: linear-gradient(135deg, var(--primary), #7c3aed);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(76, 42, 133, 0.4);
+        z-index: 9998; /* [DIUBAH] Z-Index Maksimal agar selalu di atas */
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+    }
+    @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    .ai-chat-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 42, 133, 0.5); }
+    .ai-chat-trigger:active { transform: scale(0.95); }
+    
+    .ai-chat-modal {
+        position: fixed;
+        bottom: 170px;
+        right: 20px;
+        width: 85%;
+        max-width: 320px;
+        height: 420px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        z-index: 9999; /* [DIUBAH] Di atas tombol */
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.05);
+        animation: popIn 0.3s ease-out;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.8) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .ai-chat-modal.show { display: flex; }
+
+    .ai-chat-header {
+        background: linear-gradient(135deg, var(--primary), #7c3aed);
+        color: white;
+        padding: 16px;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+    }
+    .ai-chat-messages {
+        flex: 1; padding: 16px; overflow-y: auto; background: #f8f9fa; display: flex; flex-direction: column; gap: 12px;
+    }
+    .ai-message {
+        padding: 10px 14px; border-radius: 16px; font-size: 13px; max-width: 85%; line-height: 1.5; word-wrap: break-word;
+    }
+    .ai-message.bot { background: white; color: #374151; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .ai-message.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 2px 5px rgba(76, 42, 133, 0.2); }
+    
+    .ai-chat-input-area {
+        padding: 12px; background: white; border-top: 1px solid #f3f4f6; display: flex; gap: 8px; align-items: center;
+    }
+    .ai-chat-input-area input { flex: 1; background: #f3f4f6; border: none; border-radius: 20px; padding: 10px 16px; font-size: 13px; outline: none; color: #374151; }
+    .ai-chat-input-area button { background: var(--primary); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* [BARU] Global Chat Styles */
+    .global-chat-trigger {
+        position: fixed;
+        bottom: 240px; /* Above AI Chat */
+        right: 20px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+    }
+    .global-chat-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5); }
+    .global-chat-trigger:active { transform: scale(0.95); }
+
+    /* [BARU] Game Button Styles */
+    .game-trigger {
+        position: fixed;
+        bottom: 160px; /* Di atas tombol meja */
+        left: 20px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+        text-decoration: none;
+    }
+    .game-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5); }
+    .game-trigger:active { transform: scale(0.95); }
 </style>
 <style>
   /* [BARU] CSS untuk Tombol Keranjang Melayang & Pop-up Checkout */
@@ -1312,6 +1453,49 @@
     <span id="floatingTableNumber"></span>
   </div>
 
+  <!-- [BARU] AI Chat Button & Modal -->
+  <button id="ai-chat-btn" class="ai-chat-trigger" onclick="toggleChat()">
+      <span>🤖</span> 
+  </button>
+
+  <div id="ai-chat-modal" class="ai-chat-modal">
+      <div class="ai-chat-header">
+          <span>🤖 Monster Assistant</span>
+          <span>🤖</span>
+          <button onclick="toggleChat()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="ai-chat-messages" class="ai-chat-messages">
+          <div class="ai-message bot">Halo! Saya AI Rice Bowl Monster. 🤖<br>Mau tanya rekomendasi menu, promo, atau lokasi?</div>
+      </div>
+      <div class="ai-chat-input-area">
+          <input type="text" id="ai-input" placeholder="Ketik pertanyaan..." onkeypress="handleChatInput(event)">
+          <button onclick="sendUserMessage()">➤</button>
+      </div>
+  </div>
+
+  <!-- [BARU] Global Chat Button & Modal -->
+  <button id="global-chat-btn" class="global-chat-trigger" onclick="toggleGlobalChat()">
+      <span>💬</span>
+  </button>
+
+  <div id="global-chat-modal" class="ai-chat-modal">
+      <div class="ai-chat-header" style="background: linear-gradient(135deg, #10b981, #059669);">
+          <span>👥 Community Chat</span>
+          <button onclick="toggleGlobalChat()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="global-chat-messages" class="ai-chat-messages">
+          <div class="ai-message bot" style="background:#e0f2fe; color:#0369a1;">Selamat datang di Global Chat! 👋<br>Ngobrol seru sesama Monsters Lovers di sini.</div>
+      </div>
+      <div class="ai-chat-input-area">
+          <input type="text" id="global-chat-input" placeholder="Tulis pesan..." onkeypress="handleGlobalChatInput(event)">
+          <button onclick="sendGlobalMessage()" style="background: #10b981;">➤</button>
+      </div>
+  </div>
+
+  <!-- [BARU] Game Button -->
+  <a href="game.html" class="game-trigger">
+      <span>🎮</span>
+  </a>
 
   <!-- [BARU] Pop-up untuk memilih Tipe Pesanan -->
   <div class="popup-overlay" id="orderTypePopup">
@@ -1497,7 +1681,7 @@
           renderCategoryIcons();
           if (globalMenuData.length > 0) {
               const savedOutlet = localStorage.getItem('rbm_outlet_info');
-              const locationId = savedOutlet ? JSON.parse(savedOutlet).id : 'all';
+              const locationId = savedOutlet ? JSON.parse(savedOutlet).id : null;
               renderGroupedMenus(locationId);
           }
       }, (error) => {
@@ -1559,7 +1743,7 @@
             name: item.name || item.nama || item.nama_menu || 'Menu Tanpa Nama',
             price: item.price || item.harga || 'Rp 0',
             category: (item.category || item.kategori || 'makanan').toLowerCase(),
-            img: item.img || item.gambar || item.image || 'miepolos.png',
+            img: item.img || item.gambar || item.image || 'https://placehold.co/150x150?text=No+Image',
             description: item.description || item.deskripsi || '',
             locations: (Array.isArray(item.locations) ? item.locations : (item.locations ? [item.locations] : ['sidoarjo', 'surabaya'])).map(l => String(l).toLowerCase()), 
             favorite: item.favorite || false,
@@ -1573,7 +1757,7 @@
 
           const savedOutlet = localStorage.getItem('rbm_outlet_info');
           // [PERBAIKAN] Parsing lokasi lebih aman. Jika error/kosong, default ke 'all'
-          let locationId = 'all';
+          let locationId = null;
           if (savedOutlet) {
               try {
                   const parsed = JSON.parse(savedOutlet);
@@ -1586,7 +1770,7 @@
         } else {
            console.log('Data menu kosong di Firebase');
            globalMenuData = [];
-           renderGroupedMenus('all');
+           renderGroupedMenus(null);
         }
       }, (error) => {
           console.error("Error fetching menu from Firebase:", error);
@@ -1792,7 +1976,7 @@
       if (!navigator.geolocation) {
         locationLink.textContent = 'Geolokasi tidak didukung';
         // Render semua menu jika geolokasi tidak didukung
-        renderGroupedMenus('all');
+        renderGroupedMenus(null);
         updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
         return;
       }
@@ -1826,13 +2010,13 @@
             renderGroupedMenus(nearestStore.id);
           } else {
             locationLink.textContent = 'Lokasi tidak ditemukan';
-            renderGroupedMenus('all'); // Tampilkan semua menu jika tidak ditemukan
+            renderGroupedMenus(null); // Kosongkan menu jika tidak ditemukan
             updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
           }
         },
         (error) => {
           console.error("Error mendapatkan lokasi: ", error.message);
-          renderGroupedMenus('all'); // Tampilkan semua menu jika user menolak
+          renderGroupedMenus(null); // Kosongkan menu jika user menolak
           updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
           locationLink.textContent = 'Izinkan akses lokasi';
           localStorage.removeItem('rbm_outlet_info'); // Hapus info outlet jika gagal
@@ -1896,9 +2080,48 @@
         }).join('');
     }
 
-    function renderGroupedMenus(locationId = 'all') {
+    function renderGroupedMenus(locationId = null) {
       const container = document.getElementById('groupedMenuContainer');
       if (!container) return;
+
+      
+      // [BARU] Jika lokasi belum ditentukan, tampilkan pesan kosong
+      if (!locationId || locationId === 'null') {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px;">
+            <div style="font-size: 48px; margin-bottom: 16px;">📍</div>
+            <h3 style="color: var(--text);">Lokasi Belum Diketahui</h3>
+            <p style="color: var(--muted);">Silakan izinkan akses lokasi atau pilih outlet untuk melihat menu.</p>
+            <a href="lokasi.html" class="btn-primary" style="display:inline-block; margin-top:10px; padding:10px 20px; text-decoration:none; color:white; border-radius:8px; background:var(--primary);">Pilih Lokasi</a>
+          </div>
+        `;
+        // [PERBAIKAN] Kosongkan ikon kategori jika lokasi belum ada
+        renderCategoryIcons([]);
+        return;
+      }
+
+      // [DIUBAH] Tampilkan indikator loading skeleton jika data dari server belum tiba
+      if (!isMenuLoaded) {
+        const skeletonCard = `
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton skeleton-text skeleton-title"></div>
+              <div class="skeleton skeleton-text" style="width: 60%;"></div>
+              <div class="skeleton skeleton-text skeleton-price"></div>
+            </div>
+          </div>
+        `;
+        const skeletonGroup = `
+          <div class="group-block">
+            <div class="skeleton skeleton-text" style="width: 120px; height: 24px; margin-bottom: 10px; border-radius: 6px;"></div>
+            <div class="h-scroll" style="overflow: hidden; gap: 10px; padding: 4px 4px 10px 4px;">${skeletonCard.repeat(3)}</div>
+          </div>
+        `;
+        container.innerHTML = skeletonGroup.repeat(2);
+        return;
+      }
+
       let allItems = getAllItems();
 
       // [PERBAIKAN] Normalisasi locationId agar tidak sensitif huruf besar/kecil
@@ -1909,19 +2132,6 @@
         ? allItems 
         : allItems.filter(item => item.locations && item.locations.includes(normalizedLocationId));
 
-      // [DIUBAH] Tampilkan indikator loading hanya jika data dari server belum tiba
-      if (!isMenuLoaded) {
-        container.innerHTML = `
-          <div style="text-align: center; padding: 40px 20px;">
-            <div style="font-size: 48px; margin-bottom: 16px;">⏳</div>
-            <h3 style="color: var(--text);">Sedang Memuat Menu...</h3>
-            <p style="color: var(--muted);">Mengambil data terbaru dari kasir.</p>
-            <button onclick="location.reload()" style="margin-top: 16px; padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Muat Ulang</button>
-          </div>
-        `;
-        return;
-      }
-      
       // [BARU] Tampilkan pesan jika menu kosong setelah loading selesai
       if (items.length === 0) {
         container.innerHTML = `
@@ -2047,6 +2257,7 @@
 
     function displayUserData(user) {
       const profileContainer = document.getElementById('user-profile-content');
+      if (!profileContainer) return; // [PERBAIKAN] Cek apakah elemen ada sebelum diisi
       if (user && user.phone) {
         // Tampilan jika user sudah login
         profileContainer.innerHTML = `
@@ -3050,7 +3261,11 @@ function handleHeaderScroll() {
                 }
                 // Refresh UI saat setting berubah realtime
                 updateAppModeUI();
-                renderGroupedMenus(); // Re-render dynamic menus
+                
+                // [PERBAIKAN] Gunakan lokasi yang tersimpan saat refresh menu
+                const savedOutlet = localStorage.getItem('rbm_outlet_info');
+                const locationId = savedOutlet ? JSON.parse(savedOutlet).id : null;
+                renderGroupedMenus(locationId);
             }
         });
     }
@@ -3094,6 +3309,7 @@ function handleHeaderScroll() {
       setupOrderTypePopup(); // <-- PANGGIL FUNGSI POPUP TIPE PESANAN
       showTablePopupOnLoad(); // <-- [BARU] Panggil fungsi untuk menampilkan pop-up meja
       listenForCashierNotifications(); // <-- [BARU] Panggil fungsi untuk mendengarkan notifikasi
+      initGlobalChatListener(); // <-- [BARU] Init Global Chat
 
       // Logika untuk menu kategori (scroll & highlight aktif)
       const categoryLinks = document.querySelectorAll('.menu-icon');
@@ -3153,6 +3369,189 @@ function handleHeaderScroll() {
       }
 
       updateAppModeUI(); // Terapkan UI mode katalog
+    }
+
+    // [BARU] Logic AI Chat
+    function toggleChat() {
+        const modal = document.getElementById('ai-chat-modal');
+        const btn = document.getElementById('ai-chat-btn');
+        
+        if(modal.classList.contains('show')) {
+            modal.classList.remove('show');
+            btn.style.display = 'flex';
+        } else {
+            modal.classList.add('show');
+            btn.style.display = 'none';
+            document.getElementById('ai-input').focus();
+            updateAIGreeting();
+        }
+    }
+
+    function updateAIGreeting() {
+        const messagesContainer = document.getElementById('ai-chat-messages');
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        // Ambil nama depan saja agar lebih akrab, fallback ke 'Kak'
+        let userName = user.nama || user.name || user.username || 'Kak';
+        if (userName !== 'Kak' && userName.includes(' ')) {
+            userName = userName.split(' ')[0];
+        }
+        
+        const firstMsg = messagesContainer.firstElementChild;
+        // Update hanya jika pesan pertama belum dipersonalisasi
+        if (firstMsg && firstMsg.classList.contains('bot') && !firstMsg.dataset.personalized) {
+            firstMsg.innerHTML = `Halo <b>${userName}</b>! 👋 Saya AI Rice Bowl Monster. 🤖<br>Mau tanya rekomendasi menu, promo, atau lokasi?`;
+            firstMsg.dataset.personalized = "true";
+        }
+    }
+
+    function handleChatInput(e) {
+        if(e.key === 'Enter') sendUserMessage();
+    }
+
+    function sendUserMessage() {
+        const input = document.getElementById('ai-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        addMessage(text, 'user');
+        input.value = '';
+
+        // Efek mengetik
+        setTimeout(() => {
+            const response = getAIResponse(text);
+            addMessage(response, 'bot');
+        }, 600);
+    }
+
+    function addMessage(text, sender) {
+        const container = document.getElementById('ai-chat-messages');
+        const div = document.createElement('div');
+        div.className = `ai-message ${sender}`;
+        div.innerHTML = text; // Allow HTML for line breaks
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // [BARU] Variabel untuk menyimpan respon AI dinamis dari Firebase
+    let dynamicAIResponses = [];
+    if (db) {
+        db.ref('ai_responses').on('value', (snapshot) => {
+            dynamicAIResponses = snapshot.val() ? Object.values(snapshot.val()) : [];
+        });
+    }
+
+    function getAIResponse(input) {
+        input = input.toLowerCase().trim();
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const userName = user.nama ? user.nama.split(' ')[0] : 'Kak';
+        
+        // [BARU] Cek Menu Spesifik dari Data Global (Prioritas Tinggi)
+        if (typeof globalMenuData !== 'undefined' && globalMenuData.length > 0) {
+            // Urutkan berdasarkan panjang nama agar pencocokan lebih akurat (misal: "Chicken Katsu Curry" vs "Chicken Katsu")
+            const sortedMenu = [...globalMenuData].sort((a, b) => b.name.length - a.name.length);
+            const foundMenu = sortedMenu.find(item => input.includes(item.name.toLowerCase()));
+            
+            if (foundMenu) {
+                 return `
+                    Ini dia <b>${foundMenu.name}</b>! 😋<br>
+                    Harga: ${foundMenu.price}<br>
+                    ${foundMenu.description ? `<i>${foundMenu.description}</i><br>` : ''}
+                    <img src="${foundMenu.img}" style="width:100%; max-width:200px; border-radius:8px; margin-top:8px; object-fit: cover; border: 1px solid #eee;">
+                `;
+            }
+        }
+
+        // [BARU] Cek Respon Dinamis dari Pengaturan Kasir
+        if (dynamicAIResponses.length > 0) {
+            for (const item of dynamicAIResponses) {
+                const keywords = item.keywords.split(',').map(k => k.trim().toLowerCase());
+                if (keywords.some(k => input.includes(k))) {
+                    return item.response.replace(/{name}/g, userName).replace(/\n/g, '<br>');
+                }
+            }
+        }
+
+        // Fallback
+        return "Waduh, maaf saya kurang paham kak 😅. Saya Monster Bot 🤖 yang bisa bantu info seputar <b>Menu, Promo, Jam Buka, Lokasi, atau Reservasi</b>. Coba tanya itu ya!";
+    }
+
+    // [BARU] Logic Global Chat
+    function toggleGlobalChat() {
+        const modal = document.getElementById('global-chat-modal');
+        const btn = document.getElementById('global-chat-btn');
+        
+        if(modal.classList.contains('show')) {
+            modal.classList.remove('show');
+            btn.style.display = 'flex';
+        } else {
+            // Close AI chat if open
+            const aiModal = document.getElementById('ai-chat-modal');
+            if(aiModal.classList.contains('show')) {
+                aiModal.classList.remove('show');
+                document.getElementById('ai-chat-btn').style.display = 'flex';
+            }
+
+            modal.classList.add('show');
+            btn.style.display = 'none';
+            document.getElementById('global-chat-input').focus();
+            const container = document.getElementById('global-chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    function handleGlobalChatInput(e) {
+        if(e.key === 'Enter') sendGlobalMessage();
+    }
+
+    function sendGlobalMessage() {
+        const input = document.getElementById('global-chat-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const userName = user.nama || user.name || user.username || 'Guest';
+        const userPhone = user.phone || 'guest';
+
+        const messageData = {
+            text: text,
+            sender: userName,
+            phone: userPhone,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+        };
+
+        db.ref('global_chat').push(messageData);
+        input.value = '';
+    }
+
+    function initGlobalChatListener() {
+        const container = document.getElementById('global-chat-messages');
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const myPhone = user.phone || 'guest';
+
+        // Listen for new messages
+        db.ref('global_chat').limitToLast(50).on('child_added', (snapshot) => {
+            const msg = snapshot.val();
+            if(!msg) return;
+            
+            const isMe = msg.phone === myPhone;
+            
+            const div = document.createElement('div');
+            div.className = `ai-message ${isMe ? 'user' : 'bot'}`;
+            
+            if (!isMe) {
+                // Style for other users
+                div.style.background = '#f3f4f6';
+                div.style.color = '#374151';
+                div.innerHTML = `<div style="font-size:10px;color:#6b7280;margin-bottom:2px;font-weight:bold;">${msg.sender}</div>${msg.text}`;
+            } else {
+                // Style for me (reuse existing .user class)
+                div.style.background = '#10b981'; // Green for global chat user
+                div.innerHTML = msg.text;
+            }
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        });
     }
     
     document.addEventListener('DOMContentLoaded', init);

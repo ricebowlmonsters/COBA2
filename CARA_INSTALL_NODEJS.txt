@@ -163,6 +163,76 @@
         }
         .bottom-link .icon { font-size: 18px; }
         .bottom-link.active { color: #4C2A85; font-weight: 600; }
+
+        /* [BARU] AI Chat Styles */
+        .ai-chat-trigger {
+            position: fixed;
+            bottom: 100px; /* Di atas Cart Bar */
+            right: 16px;
+            background: linear-gradient(135deg, #4C2A85, #7c3aed);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: 600;
+            box-shadow: 0 4px 15px rgba(76, 42, 133, 0.4);
+            z-index: 1002; /* Lebih tinggi dari cart bar */
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-size: 13px;
+            animation: bounceIn 1s;
+        }
+        @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+        .ai-chat-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 42, 133, 0.5); }
+        .ai-chat-trigger:active { transform: scale(0.95); }
+        
+        .ai-chat-modal {
+            position: fixed;
+            bottom: 110px;
+            right: 16px;
+            width: 85%;
+            max-width: 320px;
+            height: 420px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            z-index: 1003;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.05);
+            animation: popIn 0.3s ease-out;
+        }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.8) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .ai-chat-modal.show { display: flex; }
+
+        .ai-chat-header {
+            background: linear-gradient(135deg, #4C2A85, #7c3aed);
+            color: white;
+            padding: 16px;
+            font-weight: 700;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+        }
+        .ai-chat-messages {
+            flex: 1; padding: 16px; overflow-y: auto; background: #f8f9fa; display: flex; flex-direction: column; gap: 12px;
+        }
+        .ai-message {
+            padding: 10px 14px; border-radius: 16px; font-size: 13px; max-width: 85%; line-height: 1.5; word-wrap: break-word;
+        }
+        .ai-message.bot { background: white; color: #374151; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .ai-message.user { background: #4C2A85; color: white; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 2px 5px rgba(76, 42, 133, 0.2); }
+        
+        .ai-chat-input-area {
+            padding: 12px; background: white; border-top: 1px solid #f3f4f6; display: flex; gap: 8px; align-items: center;
+        }
+        .ai-chat-input-area input { flex: 1; background: #f3f4f6; border: none; border-radius: 20px; padding: 10px 16px; font-size: 13px; outline: none; color: #374151; }
+        .ai-chat-input-area button { background: #4C2A85; color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
     </style>
 </head>
 <body>
@@ -193,6 +263,25 @@
             <div id="cart-total" class="cart-total">Rp 0</div>
         </div>
         <button class="checkout-btn" onclick="openCheckout()">Pesan Sekarang</button>
+    </div>
+
+    <!-- [BARU] AI Chat Button & Modal -->
+    <button id="ai-chat-btn" class="ai-chat-trigger" onclick="toggleChat()">
+        <span>🤖</span> Tanya Monster AI
+    </button>
+
+    <div id="ai-chat-modal" class="ai-chat-modal">
+        <div class="ai-chat-header">
+            <span>🤖 Monster Assistant</span>
+            <button onclick="toggleChat()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">&times;</button>
+        </div>
+        <div id="ai-chat-messages" class="ai-chat-messages">
+            <div class="ai-message bot">Halo! Saya AI Rice Bowl Monster. 🤖<br>Mau tanya rekomendasi menu, promo, atau lokasi?</div>
+        </div>
+        <div class="ai-chat-input-area">
+            <input type="text" id="ai-input" placeholder="Ketik pertanyaan..." onkeypress="handleChatInput(event)">
+            <button onclick="sendUserMessage()">➤</button>
+        </div>
     </div>
 
     <nav class="bottom-nav">
@@ -371,6 +460,64 @@
                 document.getElementById('order-form').reset();
             });
         });
+
+        // [BARU] Logic AI Chat
+        function toggleChat() {
+            const modal = document.getElementById('ai-chat-modal');
+            const btn = document.getElementById('ai-chat-btn');
+            
+            if(modal.classList.contains('show')) {
+                modal.classList.remove('show');
+                btn.style.display = 'flex';
+            } else {
+                modal.classList.add('show');
+                btn.style.display = 'none';
+                document.getElementById('ai-input').focus();
+            }
+        }
+
+        function handleChatInput(e) {
+            if(e.key === 'Enter') sendUserMessage();
+        }
+
+        function sendUserMessage() {
+            const input = document.getElementById('ai-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            addMessage(text, 'user');
+            input.value = '';
+
+            // Efek mengetik
+            setTimeout(() => {
+                const response = getAIResponse(text);
+                addMessage(response, 'bot');
+            }, 600);
+        }
+
+        function addMessage(text, sender) {
+            const container = document.getElementById('ai-chat-messages');
+            const div = document.createElement('div');
+            div.className = `ai-message ${sender}`;
+            div.innerHTML = text; // Allow HTML for line breaks
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function getAIResponse(input) {
+            input = input.toLowerCase();
+            
+            if(input.includes('menu') || input.includes('makanan') || input.includes('lapar')) return "Kami punya aneka Rice Bowl lezat! 🍛<br><b>Best Seller:</b> Chicken Katsu Curry & Beef Teriyaki.<br>Mau pesan yang mana?";
+            if(input.includes('minum') || input.includes('haus')) return "Segarkan harimu dengan <b>Es Teh Tarik</b> atau <b>Lemon Tea</b> kami! 🥤";
+            if(input.includes('harga') || input.includes('mahal')) return "Tenang kak, harga mulai <b>Rp 15.000</b> saja sudah kenyang! Cek menu di atas ya.";
+            if(input.includes('promo') || input.includes('diskon')) return "Cek tab <b>'Diskon'</b> di menu bawah ya! Sering ada promo Happy Hour lho! 🏷️";
+            if(input.includes('buka') || input.includes('jam')) return "Kami buka setiap hari jam <b>10.00 - 22.00 WIB</b>. Ditunggu kedatangannya! 🕙";
+            if(input.includes('lokasi') || input.includes('alamat')) return "Kami ada di Sidoarjo dan Surabaya. Klik menu <b>'Lokasi'</b> di bawah untuk peta lengkapnya! 📍";
+            if(input.includes('halo') || input.includes('hi')) return "Halo Monster Lovers! 👋 Ada yang bisa saya bantu? Tanya menu atau promo yuk!";
+            if(input.includes('makasih') || input.includes('thanks')) return "Sama-sama! Selamat makan enak! 😋";
+            
+            return "Maaf, saya Monster Bot 🤖. Saya bisa bantu info seputar <b>Menu, Promo, Jam Buka, atau Lokasi</b>. Coba tanya itu ya!";
+        }
     </script>
 </body>
 </html>
