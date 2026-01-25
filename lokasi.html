@@ -39,6 +39,7 @@
     .content.with-bottom-nav {
       padding: 20px 16px 100px;
     }
+    /* ------------------------------ */
 
     body {
       background-color: #f3f4f6;
@@ -51,12 +52,15 @@
       margin-bottom: 24px;
     }
     .loc-body {
-      padding: 16px;
+      padding: 2px 6px;
+      background: transparent;
+      line-height: 1.06;
     }
     .loc-title {
       margin-top: 0;
-      margin-bottom: 0px;
-      font-size: 14px;
+      margin-bottom: 2px;
+      font-size: 13px;
+      line-height: 1.06;
     }
     .location-card iframe {
       width: 100%;
@@ -99,6 +103,50 @@
     }
     .bottom-link .icon { font-size: 18px; }
     .bottom-link.active { color: #4C2A85; font-weight: 600; }
+
+    /* [BARU] Styles untuk indikator lokasi */
+    .location-card {
+      position: relative;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s ease;
+      padding-top: 4px; /* reduce top space for compact layout */
+    }
+    .location-card:hover {
+        transform: translateY(-2px);
+    }
+    .location-card.nearest {
+        border-color: #10b981; /* Hijau untuk terdekat */
+    }
+    .location-card.selected {
+        border-color: #4C2A85; /* Ungu untuk dipilih manual */
+        background-color: #f9f7ff;
+    }
+    /* Inline badge (diletakkan setelah link) untuk menandai outlet terdekat */
+    .nearest-inline {
+      display: inline-block;
+      margin-left: 8px;
+      padding: 0 4px;
+      border-radius: 8px;
+      background: transparent; /* no background as requested */
+      color: #10b981; /* green text to indicate nearest */
+      font-weight: 700;
+      font-size: 12px;
+      vertical-align: middle;
+    }
+    /* Pastikan konten teks dan checkbox berada di atas peta */
+    .loc-body {
+      position: relative;
+      z-index: 3;
+      padding: 2px 6px;
+      background: transparent;
+      line-height: 1.06;
+    }
+    /* Jarak antara teks dan peta */
+    .location-card iframe,
+    .location-card img {
+      margin-top: 6px; /* reduce gap between header and map */
+    }
   </style>
 </head>
 <body>
@@ -120,6 +168,15 @@
     <div class="location-header">
       <h2 class="form-title">Temukan Monsters di dekatmu</h2>
       <p class="text-accent" style="margin:0">Pilih lokasi favorit untuk klaim atau pesan</p>
+    </div>
+
+    <!-- Notice shown when geolocation is denied or unavailable -->
+    <div id="manualLocationNotice" style="display:none; padding:12px 16px; text-align:center;">
+      <div style="background:#fff7f3; border:1px solid #ffd6cc; padding:12px; border-radius:10px; display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap;">
+        <div style="color:#b45309; font-weight:700;">Lokasi tidak diizinkan</div>
+        <div style="color:#6b7280;">Silakan pilih lokasi secara manual.</div>
+        <button id="openManualLocationBtn" style="background:#4C2A85; color:white; border:none; padding:8px 12px; border-radius:8px; cursor:pointer;">Pilih Lokasi</button>
+      </div>
     </div>
 
     <div class="location-grid" id="locationContainer">
@@ -177,7 +234,130 @@
         updateBottomNav(snapshot.val());
     });
 
+    // [BARU] Variabel Global untuk Lokasi
+    let globalOutlets = [];
+    let currentNearestId = null;
+    let currentSelectedId = null;
+
+    // JANGAN load selected dari storage - lokasi tidak disimpan
+    // try {
+    //   const saved = JSON.parse(localStorage.getItem('rbm_outlet_info'));
+    //   if (saved && saved.id) currentSelectedId = saved.id;
+    // } catch(e) {}
+
+    // If Geolocation API is not present, prompt manual selection
+    if (!navigator.geolocation) {
+      showManualLocationNotice(true);
+    }
+
+    // Fungsi Pilih Outlet Manual
+    window.selectOutlet = function(outletId) {
+        currentSelectedId = outletId;
+        const outlet = globalOutlets.find(o => o.id === outletId);
+        if (outlet) {
+        // JANGAN simpan ke localStorage - hanya untuk sesi ini
+        // const toSave = Object.assign({}, outlet, { saved_at: Date.now() });
+        // localStorage.setItem('rbm_outlet_info', JSON.stringify(toSave));
+            updateLocationUI();
+            // Redirect kembali ke index.html setelah memilih
+            setTimeout(function(){
+              window.location.href = 'index.html';
+            }, 300);
+        }
+    }
+
+    function updateLocationUI() {
+        const cards = document.querySelectorAll('.location-card');
+        cards.forEach(card => {
+            const id = card.dataset.id;
+            card.classList.remove('nearest', 'selected');
+            
+            if (id === currentNearestId) card.classList.add('nearest');
+            if (id === currentSelectedId) card.classList.add('selected');
+        // update inline nearest badge visibility
+        try {
+          const nb = card.querySelector('.nearest-inline');
+          if (nb) nb.style.display = (id === currentNearestId) ? 'inline-block' : 'none';
+        } catch(e) {}
+      });
+    }
+
+    function getDistance(lat1, lon1, lat2, lon2) {
+        const R = 6371; 
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                  Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * 
+                  Math.sin(dLon/2) * Math.sin(dLon/2);
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    function checkNearestLocation() {
+        if (navigator.geolocation && globalOutlets.length > 0) {
+            navigator.geolocation.getCurrentPosition((position) => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                let minDist = Infinity;
+                let nearestId = null;
+
+                globalOutlets.forEach(outlet => {
+                    if (outlet.lat && outlet.lon) {
+                        const dist = getDistance(lat, lon, outlet.lat, outlet.lon);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            nearestId = outlet.id;
+                        }
+                    }
+                });
+
+                if (nearestId) {
+                    currentNearestId = nearestId;
+                    updateLocationUI();
+                }
+        }, (err) => {
+          console.log("Lokasi tidak diizinkan:", err);
+          showManualLocationNotice(true);
+        });
+        }
+    }
+
+    // Show or hide the manual location notice
+    function showManualLocationNotice(show) {
+      const n = document.getElementById('manualLocationNotice');
+      if (!n) return;
+      n.style.display = show ? 'block' : 'none';
+    }
+
+    // If Permissions API is available, react to a denied permission immediately
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        navigator.permissions.query({ name: 'geolocation' }).then(permissionStatus => {
+          if (permissionStatus.state === 'denied') {
+            showManualLocationNotice(true);
+          }
+          permissionStatus.onchange = function() {
+            showManualLocationNotice(this.state === 'denied');
+            if (this.state === 'granted') checkNearestLocation();
+          };
+        }).catch(()=>{});
+      }
+    } catch(e) {}
+
+    // Button: scroll to manual location list
+    document.addEventListener('click', function(e){
+      if (e.target && e.target.id === 'openManualLocationBtn') {
+        const container = document.getElementById('locationContainer');
+        if (container) {
+          container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          // ensure notice is hidden after action
+          showManualLocationNotice(false);
+        }
+      }
+    });
+
     function renderLocations(outlets) {
+        globalOutlets = outlets || [];
         const container = document.getElementById('locationContainer');
         if (!container) return;
         
@@ -203,15 +383,25 @@
             }
 
             return `
-              <div class="location-card">
+              <div class="location-card" data-id="${outlet.id}" onclick="selectOutlet('${outlet.id}')">
                 <div class="loc-body">
-                  <h3 class="loc-title">${outlet.name}</h3>
-                  <a class="loc-link" target="_blank" rel="noopener" href="${outlet.map_link || '#'}">Lihat di Google Maps</a>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                    <div>
+                      <h3 class="loc-title">${outlet.name}</h3>
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <a class="loc-link" target="_blank" rel="noopener" href="${outlet.map_link || '#'}" onclick="event.stopPropagation()">Lihat di Google Maps</a>
+                        <span class="nearest-inline" data-id="nearest-${outlet.id}" style="display:none;">📍 Terdekat</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 ${mediaHtml}
               </div>
             `;
         }).join('');
+        
+        updateLocationUI();
+        checkNearestLocation();
     }
 
     // Load from LocalStorage first

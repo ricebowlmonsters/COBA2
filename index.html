@@ -7,9 +7,26 @@
     // [ANTI-FLASH] Sembunyikan link riwayat jika fitur pesan mati
     try {
       var _s = JSON.parse(localStorage.getItem('rbm_customer_app_settings') || '{}');
-      if (_s.ordering_enabled === false || _s.ordering_enabled === 'false') {
+      var css = '';
+      var isFalse = function(v) { return v === false || v === 'false'; };
+
+      if (isFalse(_s.ordering_enabled)) {
+        css += '.bottom-link[href="riwayat.html"] { display: none !important; } .bottom-nav { grid-template-columns: repeat(5, 1fr) !important; }';
+      }
+      if (isFalse(_s.enable_game)) {
+        css += '.game-trigger { display: none !important; }';
+      }
+      if (isFalse(_s.enable_ai_chat)) {
+        css += '#ai-chat-btn { display: none !important; }';
+      }
+      if (isFalse(_s.enable_global_chat)) {
+        css += '#global-chat-btn { display: none !important; }';
+      }
+
+      if (css) {
         var style = document.createElement('style');
-        style.innerHTML = '.bottom-link[href="riwayat.html"] { display: none !important; } .bottom-nav { grid-template-columns: repeat(5, 1fr) !important; }';
+        style.id = 'anti-flash-style';
+        style.innerHTML = css;
         document.head.appendChild(style);
       }
     } catch(e){}
@@ -613,6 +630,29 @@
     padding: 0; /* [DIUBAH] Hapus padding agar centering sempurna */
 }
 
+/* [BARU] Skeleton Loading Animation */
+@keyframes skeleton-loading {
+  0% { background-color: #f3f4f6; }
+  50% { background-color: #e5e7eb; }
+  100% { background-color: #f3f4f6; }
+}
+.skeleton { animation: skeleton-loading 1.5s infinite ease-in-out; }
+.skeleton-card {
+  flex: 0 0 160px;
+  border-radius: 12px;
+  background: var(--card);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-right: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+}
+.skeleton-img { width: 100%; height: 110px; }
+.skeleton-body { padding: 8px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.skeleton-text { height: 12px; border-radius: 4px; }
+.skeleton-title { width: 80%; height: 14px; margin-bottom: 4px; }
+.skeleton-price { width: 40%; height: 14px; margin-top: auto; }
+
 /* Lipatan 3D (tidak perlu diubah) */
 .fav-badge::after {
   content: '';
@@ -733,6 +773,165 @@
     .popup-buttons button { padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
     .popup-buttons .btn-save { background-color: var(--primary); color: white; }
 
+    /* [BARU] AI Chat Styles */
+    .ai-chat-trigger {
+        position: fixed;
+        bottom: 90px; /* [DIUBAH] Default posisi bawah (saat tidak ada checkout) */
+        right: 20px;
+        background: linear-gradient(135deg, var(--primary), #7c3aed);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(76, 42, 133, 0.4);
+        z-index: 9998; /* [DIUBAH] Z-Index Maksimal agar selalu di atas */
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+    }
+    @keyframes bounceIn { 0% { transform: scale(0); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+    .ai-chat-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(76, 42, 133, 0.5); }
+    .ai-chat-trigger:active { transform: scale(0.95); }
+    
+    .ai-chat-modal {
+        position: fixed;
+        bottom: 80px; /* [DIUBAH] Default posisi modal */
+        right: 20px;
+        width: 85%;
+        max-width: 320px;
+        height: 420px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        z-index: 9999; /* [DIUBAH] Di atas tombol */
+        display: none;
+        flex-direction: column;
+        overflow: hidden;
+        border: 1px solid rgba(0,0,0,0.05);
+        transition: bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1); /* [BARU] Animasi posisi */
+        animation: popIn 0.3s ease-out;
+    }
+    @keyframes popIn { from { opacity: 0; transform: scale(0.8) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .ai-chat-modal.show { display: flex; }
+
+    .ai-chat-header {
+        background: linear-gradient(135deg, var(--primary), #7c3aed);
+        color: white;
+        padding: 16px;
+        font-weight: 700;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+    }
+    .ai-chat-messages {
+        flex: 1; padding: 16px; overflow-y: auto; background: #f8f9fa; display: flex; flex-direction: column; gap: 12px;
+    }
+    .ai-message {
+        padding: 10px 14px; border-radius: 16px; font-size: 13px; max-width: 85%; line-height: 1.5; word-wrap: break-word;
+    }
+    .ai-message.bot { background: white; color: #374151; border-bottom-left-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    .ai-message.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 4px; box-shadow: 0 2px 5px rgba(76, 42, 133, 0.2); }
+    
+    .ai-chat-input-area {
+        padding: 12px; background: white; border-top: 1px solid #f3f4f6; display: flex; gap: 8px; align-items: center;
+    }
+    .ai-chat-input-area input { flex: 1; background: #f3f4f6; border: none; border-radius: 20px; padding: 10px 16px; font-size: 13px; outline: none; color: #374151; }
+    .ai-chat-input-area button { background: var(--primary); color: white; border: none; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+    /* [BARU] Global Chat Styles */
+    .global-chat-trigger {
+        position: fixed;
+        bottom: 140px; /* [DIUBAH] Default posisi (di atas AI chat) - Jarak diperkecil */
+        right: 20px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4);
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+    }
+    .global-chat-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16, 185, 129, 0.5); }
+    .global-chat-trigger:active { transform: scale(0.95); }
+
+    /* [BARU] Posisi saat Checkout Muncul (Naik ke atas) */
+    body.has-cart .ai-chat-trigger {
+        bottom: 160px;
+    }
+    
+    body.has-cart .global-chat-trigger {
+        bottom: 210px; /* Jarak diperkecil saat ada keranjang */
+    }
+
+    body.has-cart .ai-chat-modal {
+        bottom: 150px;
+    }
+
+    /* [BARU] Posisi Tombol Kiri saat Checkout Muncul */
+    body.has-cart .floating-table-btn {
+        bottom: 90px;
+    }
+    /* [DIUBAH] Posisi Game saat Checkout Muncul (Tanpa Meja) - Ubah ke 90px agar tidak ikut naik */
+    body.has-cart .game-trigger {
+        bottom: 90px;
+    }
+    /* [BARU] Posisi Game saat Checkout Muncul DAN Ada Meja */
+    body.has-cart.has-table .game-trigger {
+        bottom: 160px;
+    }
+
+    /* [BARU] Game Button Styles */
+    .game-trigger {
+        position: fixed;
+        bottom: 90px; /* [DIUBAH] Default posisi bawah (jika tidak ada meja) */
+        left: 20px;
+        background: linear-gradient(135deg, #f59e0b, #d97706);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 12px 20px;
+        font-weight: 600;
+        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
+        z-index: 9998;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        font-size: 13px;
+        animation: bounceIn 1s;
+        text-decoration: none;
+    }
+    .game-trigger:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(245, 158, 11, 0.5); }
+    .game-trigger:active { transform: scale(0.95); }
+
+    /* [BARU] Posisi Game saat Ada Meja */
+    body.has-table .game-trigger {
+        bottom: 160px;
+    }
+
+    /* [BARU] Penyesuaian Posisi Global Chat saat AI Chat Nonaktif */
+    body.ai-chat-disabled .global-chat-trigger {
+        bottom: 90px; /* Turun ke posisi default AI Chat */
+    }
+    
+    body.ai-chat-disabled.has-cart .global-chat-trigger {
+        bottom: 160px; /* Turun ke posisi default AI Chat saat ada keranjang */
+    }
 </style>
 <style>
   /* [BARU] CSS untuk Tombol Keranjang Melayang & Pop-up Checkout */
@@ -795,7 +994,7 @@
     color: white;
     line-height: 1.2; /* [BARU] Mengatur jarak baris */
     transform: scale(0);
-    transition: transform 0.3s ease;
+    transition: all 0.3s ease; /* [DIUBAH] Agar posisi bottom juga teranimasi */
   }
   /* [BARU] Style untuk teks di dalam tombol meja */
   .floating-table-label { font-size: 11px; opacity: 0.8; }
@@ -1312,6 +1511,49 @@
     <span id="floatingTableNumber"></span>
   </div>
 
+  <!-- [BARU] AI Chat Button & Modal -->
+  <button id="ai-chat-btn" class="ai-chat-trigger" onclick="toggleChat()">
+      <span>🤖</span> 
+  </button>
+
+  <div id="ai-chat-modal" class="ai-chat-modal">
+      <div class="ai-chat-header">
+          <span>🤖 Monster Assistant</span>
+          <span>🤖</span>
+          <button onclick="toggleChat()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="ai-chat-messages" class="ai-chat-messages">
+          <div class="ai-message bot">Halo! Saya AI Rice Bowl Monster. 🤖<br>Mau tanya rekomendasi menu, promo, atau lokasi?</div>
+      </div>
+      <div class="ai-chat-input-area">
+          <input type="text" id="ai-input" placeholder="Ketik pertanyaan..." onkeypress="handleChatInput(event)">
+          <button onclick="sendUserMessage()">➤</button>
+      </div>
+  </div>
+
+  <!-- [BARU] Global Chat Button & Modal -->
+  <button id="global-chat-btn" class="global-chat-trigger" onclick="toggleGlobalChat()">
+      <span>💬</span>
+  </button>
+
+  <div id="global-chat-modal" class="ai-chat-modal">
+      <div class="ai-chat-header" style="background: linear-gradient(135deg, #10b981, #059669);">
+          <span>👥 Community Chat</span>
+          <button onclick="toggleGlobalChat()" style="background:none;border:none;color:white;font-size:20px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="global-chat-messages" class="ai-chat-messages">
+          <div class="ai-message bot" style="background:#e0f2fe; color:#0369a1;">Selamat datang di Global Chat! 👋<br>Ngobrol seru sesama Monsters Lovers di sini.</div>
+      </div>
+      <div class="ai-chat-input-area">
+          <input type="text" id="global-chat-input" placeholder="Tulis pesan..." onkeypress="handleGlobalChatInput(event)">
+          <button onclick="sendGlobalMessage()" style="background: #10b981;">➤</button>
+      </div>
+  </div>
+
+  <!-- [BARU] Game Button -->
+  <a href="game.html" class="game-trigger">
+      <span>🎮</span>
+  </a>
 
   <!-- [BARU] Pop-up untuk memilih Tipe Pesanan -->
   <div class="popup-overlay" id="orderTypePopup">
@@ -1414,12 +1656,59 @@
     window.mainOutletInterval = null;
     window.outletImageIntervals = [];
 
+    // [BARU] State Fitur Aplikasi (Default Aktif)
+    let appFeatures = {
+        aiChat: true,
+        game: true,
+        globalChat: true
+    };
+
+    // [BARU] Update UI Fitur berdasarkan State
+    function updateFeaturesUI() {
+        const aiChatBtn = document.getElementById('ai-chat-btn');
+        const gameBtn = document.querySelector('.game-trigger');
+        const globalChatBtn = document.getElementById('global-chat-btn');
+        
+        // [BARU] Tambahkan class ke body untuk styling CSS jika AI Chat mati
+        if (!appFeatures.aiChat) {
+            document.body.classList.add('ai-chat-disabled');
+        } else {
+            document.body.classList.remove('ai-chat-disabled');
+        }
+
+        // Update AI Chat Button
+        if (aiChatBtn) {
+            const aiModal = document.getElementById('ai-chat-modal');
+            const isAiOpen = aiModal && aiModal.classList.contains('show');
+            // Tampilkan tombol hanya jika fitur aktif DAN modal sedang tertutup
+            aiChatBtn.style.display = (appFeatures.aiChat && !isAiOpen) ? 'flex' : 'none';
+            
+            // Jika fitur dimatikan saat modal terbuka, tutup modal
+            if (!appFeatures.aiChat && isAiOpen) toggleChat();
+        }
+
+        // Update Game Button
+        if (gameBtn) {
+            gameBtn.style.display = appFeatures.game ? 'flex' : 'none';
+        }
+
+        // Update Global Chat Button
+        if (globalChatBtn) {
+            const globalModal = document.getElementById('global-chat-modal');
+            const isGlobalOpen = globalModal && globalModal.classList.contains('show');
+            globalChatBtn.style.display = (appFeatures.globalChat && !isGlobalOpen) ? 'flex' : 'none';
+            
+            if (!appFeatures.globalChat && isGlobalOpen) toggleGlobalChat();
+        }
+    }
+
     // [BARU] Helper untuk normalisasi kunci kategori (hapus spasi & simbol aneh)
     const normalizeKey = (str) => String(str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
     // [BARU] Variabel untuk menyimpan data menu dari Kasir
     let globalMenuData = [];
     let isMenuLoaded = false; // [BARU] Flag status loading
+    let currentSessionOutletId = null; // [BARU] Simpan ID outlet hanya untuk sesi ini (tidak disimpan di localStorage)
 
     // [BARU] Fungsi untuk mengambil kategori dari localStorage (sinkron dengan app kasir)
     const CATEGORIES_KEY = 'rbm_menu_categories';
@@ -1496,8 +1785,7 @@
           // Render ulang ikon kategori dan menu
           renderCategoryIcons();
           if (globalMenuData.length > 0) {
-              const savedOutlet = localStorage.getItem('rbm_outlet_info');
-              const locationId = savedOutlet ? JSON.parse(savedOutlet).id : 'all';
+              let locationId = currentSessionOutletId;
               renderGroupedMenus(locationId);
           }
       }, (error) => {
@@ -1559,7 +1847,7 @@
             name: item.name || item.nama || item.nama_menu || 'Menu Tanpa Nama',
             price: item.price || item.harga || 'Rp 0',
             category: (item.category || item.kategori || 'makanan').toLowerCase(),
-            img: item.img || item.gambar || item.image || 'miepolos.png',
+            img: item.img || item.gambar || item.image || 'https://placehold.co/150x150?text=No+Image',
             description: item.description || item.deskripsi || '',
             locations: (Array.isArray(item.locations) ? item.locations : (item.locations ? [item.locations] : ['sidoarjo', 'surabaya'])).map(l => String(l).toLowerCase()), 
             favorite: item.favorite || false,
@@ -1571,22 +1859,12 @@
           // [OPTIMASI] Simpan data menu ke cache lokal agar loading berikutnya instan
           localStorage.setItem('rbm_menu_data_cache', JSON.stringify(globalMenuData));
 
-          const savedOutlet = localStorage.getItem('rbm_outlet_info');
-          // [PERBAIKAN] Parsing lokasi lebih aman. Jika error/kosong, default ke 'all'
-          let locationId = 'all';
-          if (savedOutlet) {
-              try {
-                  const parsed = JSON.parse(savedOutlet);
-                  if (parsed && parsed.id) locationId = parsed.id;
-              } catch (e) {
-                  console.warn("Data lokasi tersimpan tidak valid, menampilkan semua menu.");
-              }
-          }
+          let locationId = currentSessionOutletId;
           renderGroupedMenus(locationId);
         } else {
            console.log('Data menu kosong di Firebase');
            globalMenuData = [];
-           renderGroupedMenus('all');
+           renderGroupedMenus(null);
         }
       }, (error) => {
           console.error("Error fetching menu from Firebase:", error);
@@ -1746,21 +2024,53 @@
       showFavorites(); // Refresh the favorites list
     }
 
-    function findNearestStore() {
+    // [BARU] Fungsi manual refresh lokasi
+    window.refreshLocation = function() {
+        const locationLink = document.getElementById('findNearestLocation');
+        if (locationLink) {
+            locationLink.textContent = 'Memuat ulang...';
+        }
+        findNearestStore();
+    }
+
+    async function findNearestStore() {
       const locationLink = document.getElementById('findNearestLocation');
       if (!locationLink) return;
 
-      // Daftar lokasi outlet Rice Bowl Monster
-      // [DIUBAH] Menambahkan link online food untuk setiap lokasi
-      let stores = [];
-      
-      // [BARU] Coba ambil dari pengaturan dinamis jika ada
-      const cachedSettings = localStorage.getItem('rbm_customer_app_settings');
-      if (cachedSettings) {
-          const settings = JSON.parse(cachedSettings);
-          if (settings.outlets && settings.outlets.length > 0) {
-              stores = settings.outlets;
+      // [OPTIMASI] Trigger request lokasi SEGERA agar popup muncul tanpa menunggu Firebase
+      const locationPromise = new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+              reject(new Error('Geolokasi tidak didukung'));
+              return;
           }
+          locationLink.textContent = 'Mencari lokasi...';
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+      });
+
+      // [DIUBAH] Ambil data lokasi langsung dari Firebase (Paralel)
+      let stores = [];
+      try {
+          if (typeof db !== 'undefined') {
+              const snapshot = await db.ref('customer_app_settings/outlets').once('value');
+              const data = snapshot.val();
+              if (data && Array.isArray(data)) {
+                  stores = data;
+              }
+          }
+      } catch(e) {
+          console.error("Gagal ambil lokasi dari Firebase:", e);
+      }
+
+      // [BARU] Handle jika data outlet kosong (Gagal memuat)
+      if (stores.length === 0) {
+          locationLink.innerHTML = 'Gagal memuat. <span style="text-decoration:underline;">Coba Lagi ↻</span>';
+          locationLink.href = '#';
+          locationLink.onclick = (e) => {
+              e.preventDefault();
+              window.refreshLocation();
+          };
+          renderGroupedMenus(null);
+          return;
       }
 
       // Fungsi untuk menghitung jarak (Haversine formula)
@@ -1789,18 +2099,10 @@
         });
       }
 
-      if (!navigator.geolocation) {
-        locationLink.textContent = 'Geolokasi tidak didukung';
-        // Render semua menu jika geolokasi tidak didukung
-        renderGroupedMenus('all');
-        updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
-        return;
-      }
-
-      locationLink.textContent = 'Mencari lokasi...';
-
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
+      try {
+          // Tunggu hasil lokasi user (yang sudah berjalan paralel dengan fetch Firebase)
+          const position = await locationPromise;
+          
           const userLat = position.coords.latitude;
           const userLon = position.coords.longitude;
 
@@ -1820,36 +2122,210 @@
             locationLink.href = `https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLon}&destination=${nearestStore.lat},${nearestStore.lon}`;
             locationLink.target = '_blank'; // Buka di tab baru
             locationLink.onclick = null; // Hapus event click sebelumnya jika ada
-            localStorage.setItem('rbm_outlet_info', JSON.stringify(nearestStore)); // [DIUBAH] Simpan info outlet
+            
+            // [DIUBAH] Tidak lagi menyimpan ke localStorage agar setiap refresh memilih ulang
+            currentSessionOutletId = nearestStore.id;
             updateOnlineFoodLinks(nearestStore); // [BARU] Perbarui link online food
             // Render menu berdasarkan lokasi terdekat
             renderGroupedMenus(nearestStore.id);
+            try { hideMandatoryManualOverlay(); } catch(e){}
           } else {
             locationLink.textContent = 'Lokasi tidak ditemukan';
-            renderGroupedMenus('all'); // Tampilkan semua menu jika tidak ditemukan
+            renderGroupedMenus(null); // Kosongkan menu jika tidak ditemukan
             updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
           }
-        },
-        (error) => {
-          console.error("Error mendapatkan lokasi: ", error.message);
-          renderGroupedMenus('all'); // Tampilkan semua menu jika user menolak
-          updateOnlineFoodLinks(stores[0]); // Default ke Sidoarjo
-          locationLink.textContent = 'Izinkan akses lokasi';
-          localStorage.removeItem('rbm_outlet_info'); // Hapus info outlet jika gagal
-          // Jika user menolak, arahkan ke halaman lokasi manual
-          locationLink.href = 'lokasi.html';
-          locationLink.onclick = null;
-        },
-        { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 }
-      );
 
-      // Hapus event listener default untuk mencegah perilaku yang tidak diinginkan
-      locationLink.addEventListener('click', (event) => {
-        if (locationLink.href === '#' || locationLink.href.endsWith('/#')) {
-          event.preventDefault();
-        }
-      });
+      } catch (error) {
+          console.error("Error mendapatkan lokasi: ", error.message);
+          console.warn('Geolocation ditolak/gagal. Tampilkan daftar lokasi untuk dipilih.');
+          
+          locationLink.textContent = 'Pilih Lokasi Manual';
+          locationLink.href = '#';
+          locationLink.onclick = null;
+          
+          // [DIUBAH] Tampilkan popup pemilihan lokasi manual
+          showLocationListInPage(stores);
+      }
     }
+
+    // [BARU] Fungsi untuk menampilkan popup pemilihan lokasi manual
+    function showLocationListInPage(stores) {
+        // Cek jika popup sudah ada agar tidak duplikat
+        if (document.getElementById('locationPickerPopup')) return;
+
+        const overlay = document.createElement('div');
+        overlay.id = 'locationPickerPopup';
+        overlay.className = 'popup-overlay show';
+        overlay.style.display = 'flex';
+        overlay.style.zIndex = '3000';
+        
+        let listHtml = stores.map(store => `
+            <div class="location-option" style="padding: 16px; border: 1px solid #eee; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; background: #f9fafb;" data-id="${store.id}">
+                <div style="font-weight: 700; color: var(--primary); font-size: 15px;">${store.name}</div>
+                <div style="font-size: 12px; color: #666; margin-top: 4px;">${store.address || 'Lokasi Outlet'}</div>
+                <div style="font-size: 11px; color: var(--muted); margin-top: 6px;">Klik untuk pilih lokasi ini</div>
+            </div>
+        `).join('');
+
+        overlay.innerHTML = `
+            <div class="popup-box" style="width: 90%; max-width: 360px; max-height: 80vh; overflow-y: auto; background: white; padding: 24px; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+                <h3 style="margin-top: 0; font-size: 18px; text-align: center;">Pilih Lokasi Outlet 📍</h3>
+                <p style="font-size: 13px; color: #666; margin-bottom: 20px; text-align: center;">Pilih outlet terdekat untuk menampilkan menu yang tersedia.</p>
+                <div class="location-list">
+                    ${listHtml}
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(overlay);
+
+        overlay.querySelectorAll('.location-option').forEach(el => {
+            el.addEventListener('click', () => {
+                const storeId = el.dataset.id;
+                const selectedStore = stores.find(s => s.id == storeId);
+                if (selectedStore) {
+                    // Set lokasi sesi ini (tidak disimpan permanen)
+                    currentSessionOutletId = selectedStore.id;
+                    
+                    // Update UI Header
+                    const locationLink = document.getElementById('findNearestLocation');
+                    if (locationLink) {
+                        locationLink.textContent = selectedStore.name;
+                        locationLink.href = selectedStore.map_link || '#';
+                    }
+                    
+                    // Render menu ulang berdasarkan lokasi baru
+                    renderGroupedMenus(selectedStore.id);
+                    
+                    // Tutup popup
+                    overlay.remove();
+                    
+                    // Sembunyikan overlay mandatory jika ada
+                    try { hideMandatoryManualOverlay(); } catch(e){}
+                }
+            });
+        });
+    }
+    // Check saved outlet freshness (if user saved outlet long ago)
+    function checkSavedOutletFreshness() {
+      try {
+        const raw = localStorage.getItem('rbm_outlet_info');
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (!saved || !saved.saved_at) return;
+        const AGE_LIMIT = 24 * 60 * 60 * 1000; // 24 hours
+        const age = Date.now() - saved.saved_at;
+        if (age > AGE_LIMIT) {
+          showOutletStaleBanner(saved);
+        }
+      } catch(e) { console.warn('checkSavedOutletFreshness failed', e); }
+    }
+
+    function showOutletStaleBanner(saved) {
+      try {
+        if (!saved) return;
+        let banner = document.getElementById('outletStaleBanner');
+        if (banner) return; // already shown
+        banner = document.createElement('div');
+        banner.id = 'outletStaleBanner';
+        banner.style.position = 'fixed';
+        banner.style.left = '12px';
+        banner.style.right = '12px';
+        banner.style.top = '64px';
+        banner.style.zIndex = 1200;
+        banner.style.background = '#fff9f0';
+        banner.style.border = '1px solid #ffd6cc';
+        banner.style.padding = '8px 10px';
+        banner.style.borderRadius = '8px';
+        banner.style.display = 'flex';
+        banner.style.alignItems = 'center';
+        banner.style.justifyContent = 'space-between';
+        banner.style.gap = '8px';
+        banner.innerHTML = `
+          <div style="font-size:13px; color:#333">Lokasi tersimpan: <strong>${(saved.name||'Outlet')}</strong> — sudah lama disimpan. Gunakan atau pilih lokasi baru?</div>
+          <div style="display:flex; gap:8px">
+            <button id="useSavedOutletBtn" style="background:#4C2A85;color:white;border:none;padding:6px 10px;border-radius:8px;cursor:pointer">Gunakan</button>
+            <button id="chooseOutletBtn" style="background:#ffffff;border:1px solid #ddd;padding:6px 10px;border-radius:8px;cursor:pointer">Pilih Lokasi</button>
+          </div>
+        `;
+        document.body.appendChild(banner);
+        document.getElementById('useSavedOutletBtn').addEventListener('click', function(){
+          renderGroupedMenus(saved.id);
+          banner.remove();
+          try { hideMandatoryManualOverlay(); } catch(e){}
+        });
+        document.getElementById('chooseOutletBtn').addEventListener('click', function(){
+          window.location.href = 'lokasi.html';
+        });
+      } catch(e) { console.warn('showOutletStaleBanner failed', e); }
+    }
+
+    // Check permission via Permissions API and enforce manual pick when denied
+    function checkGeolocationPermissionAndEnforce() {
+      try {
+        if (!navigator.permissions || !navigator.permissions.query) return;
+        navigator.permissions.query({ name: 'geolocation' }).then(status => {
+          if (status.state === 'denied') {
+            // hide other overlays and show forced manual overlay
+            try { hideMandatoryLocationOverlay(); } catch(e){}
+            showMandatoryManualOverlay();
+          } else {
+            // permission not denied -> ensure manual overlay hidden
+            hideMandatoryManualOverlay();
+            hideMandatoryLocationOverlay();
+          }
+          status.onchange = function(){
+            if (this.state === 'denied') showMandatoryManualOverlay();
+            else hideMandatoryManualOverlay();
+          };
+        }).catch(()=>{});
+      } catch(e) { console.warn('checkGeolocationPermissionAndEnforce failed', e); }
+    }
+
+    // Show a simplified overlay that forces user to pick manual location (used when geolocation is denied)
+    function showMandatoryManualOverlay() {
+      try {
+        // If overlay already exists, don't recreate
+        if (document.getElementById('mandatoryManualOverlay')) return;
+        const overlay = document.createElement('div');
+        overlay.id = 'mandatoryManualOverlay';
+        overlay.style.position = 'fixed';
+        overlay.style.top = '0'; overlay.style.left = '0'; overlay.style.right = '0'; overlay.style.bottom = '0';
+        overlay.style.background = 'rgba(0,0,0,0.45)';
+        overlay.style.zIndex = 2100;
+        overlay.style.display = 'flex';
+        overlay.style.alignItems = 'center';
+        overlay.style.justifyContent = 'center';
+
+        const box = document.createElement('div');
+        box.style.background = '#fff';
+        box.style.padding = '18px';
+        box.style.borderRadius = '12px';
+        box.style.maxWidth = '420px';
+        box.style.width = '90%';
+        box.style.textAlign = 'center';
+
+        box.innerHTML = `
+          <div style="font-size:16px; font-weight:700; margin-bottom:8px;">Akses Lokasi Tidak Diizinkan</div>
+          <div style="color:#666; margin-bottom:12px;">Anda harus memilih lokasi secara manual setiap kali memuat ulang halaman. Silakan pilih lokasi sekarang.</div>
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button id="mandatoryManualChooseBtn" style="background:#4C2A85;color:#fff;border:none;padding:8px 12px;border-radius:8px;cursor:pointer">Pilih Lokasi</button>
+          </div>
+        `;
+
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+
+        document.getElementById('mandatoryManualChooseBtn').addEventListener('click', function(){
+          window.location.href = 'lokasi.html';
+        });
+      } catch(e) { console.warn('showMandatoryManualOverlay failed', e); }
+    }
+
+    function hideMandatoryManualOverlay() {
+      try { const el = document.getElementById('mandatoryManualOverlay'); if (el) el.remove(); } catch(e){}
+    }
+
     function initPromoSlider() {
       const slider = document.getElementById('promoSlider');
       if (!slider) return;
@@ -1896,9 +2372,48 @@
         }).join('');
     }
 
-    function renderGroupedMenus(locationId = 'all') {
+    function renderGroupedMenus(locationId = null) {
       const container = document.getElementById('groupedMenuContainer');
       if (!container) return;
+
+      
+      // [BARU] Jika lokasi belum ditentukan, tampilkan pesan kosong
+      if (!locationId || locationId === 'null') {
+        container.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px;">
+            <div style="font-size: 48px; margin-bottom: 16px;">📍</div>
+            <h3 style="color: var(--text);">Lokasi Belum Diketahui</h3>
+            <p style="color: var(--muted);">Silakan izinkan akses lokasi atau pilih outlet untuk melihat menu.</p>
+            <a href="lokasi.html" class="btn-primary" style="display:inline-block; margin-top:10px; padding:10px 20px; text-decoration:none; color:white; border-radius:8px; background:var(--primary);">Pilih Lokasi</a>
+          </div>
+        `;
+        // [PERBAIKAN] Kosongkan ikon kategori jika lokasi belum ada
+        renderCategoryIcons([]);
+        return;
+      }
+
+      // [DIUBAH] Tampilkan indikator loading skeleton jika data dari server belum tiba
+      if (!isMenuLoaded) {
+        const skeletonCard = `
+          <div class="skeleton-card">
+            <div class="skeleton skeleton-img"></div>
+            <div class="skeleton-body">
+              <div class="skeleton skeleton-text skeleton-title"></div>
+              <div class="skeleton skeleton-text" style="width: 60%;"></div>
+              <div class="skeleton skeleton-text skeleton-price"></div>
+            </div>
+          </div>
+        `;
+        const skeletonGroup = `
+          <div class="group-block">
+            <div class="skeleton skeleton-text" style="width: 120px; height: 24px; margin-bottom: 10px; border-radius: 6px;"></div>
+            <div class="h-scroll" style="overflow: hidden; gap: 10px; padding: 4px 4px 10px 4px;">${skeletonCard.repeat(3)}</div>
+          </div>
+        `;
+        container.innerHTML = skeletonGroup.repeat(2);
+        return;
+      }
+
       let allItems = getAllItems();
 
       // [PERBAIKAN] Normalisasi locationId agar tidak sensitif huruf besar/kecil
@@ -1909,19 +2424,6 @@
         ? allItems 
         : allItems.filter(item => item.locations && item.locations.includes(normalizedLocationId));
 
-      // [DIUBAH] Tampilkan indikator loading hanya jika data dari server belum tiba
-      if (!isMenuLoaded) {
-        container.innerHTML = `
-          <div style="text-align: center; padding: 40px 20px;">
-            <div style="font-size: 48px; margin-bottom: 16px;">⏳</div>
-            <h3 style="color: var(--text);">Sedang Memuat Menu...</h3>
-            <p style="color: var(--muted);">Mengambil data terbaru dari kasir.</p>
-            <button onclick="location.reload()" style="margin-top: 16px; padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600;">Muat Ulang</button>
-          </div>
-        `;
-        return;
-      }
-      
       // [BARU] Tampilkan pesan jika menu kosong setelah loading selesai
       if (items.length === 0) {
         container.innerHTML = `
@@ -2047,6 +2549,7 @@
 
     function displayUserData(user) {
       const profileContainer = document.getElementById('user-profile-content');
+      if (!profileContainer) return; // [PERBAIKAN] Cek apakah elemen ada sebelum diisi
       if (user && user.phone) {
         // Tampilan jika user sudah login
         profileContainer.innerHTML = `
@@ -2060,7 +2563,7 @@
             <div class="points-display welcome-card">
               <div class="points-text-container">
                 <span class="points-label">Poin Anda:</span>
-                <span class="points-value" id="userPoints">${user.points || '0'}</span>
+                <span class="points-value" id="userPoints">${user.points >= 999999999 ? '∞' : (user.points || '0')}</span>
               </div>
               <img src="https://placehold.co/40x40/png?text=$" alt="Poin" class="points-icon" id="icon-points-display">
             </div>
@@ -2077,6 +2580,20 @@
     }
     
     async function syncUserDataFromSheets(phoneNumber) {
+      // [HIDDEN] Developer Account Protection (Unlimited Points)
+      // Mencegah data developer tertimpa oleh data server
+      if (phoneNumber === '85173350016') {
+          const devUser = {
+              nama: 'Puji Shohibul Burhan',
+              phone: '85173350016',
+              username: 'Burhan',
+              points: 999999999
+          };
+          localStorage.setItem('rbm_user', JSON.stringify(devUser));
+          displayUserData(devUser);
+          return true;
+      }
+
       try {
         const controller = new AbortController();
         setTimeout(() => controller.abort(), 8000);
@@ -2498,8 +3015,10 @@ function handleHeaderScroll() {
         if (totalItems > 0 && isOrderingEnabled) {
             floatingCartBtn.classList.add('show');
             cartItemCount.textContent = totalItems;
+            document.body.classList.add('has-cart'); // [BARU] Tambahkan class untuk animasi tombol lain
         } else {
             floatingCartBtn.classList.remove('show');
+            document.body.classList.remove('has-cart'); // [BARU] Hapus class
         }
 
         const totalPrice = cart.reduce((sum, item) => sum + (parsePrice(item.price) * item.quantity), 0);
@@ -2779,8 +3298,10 @@ function handleHeaderScroll() {
             if (type === 'Dine-in' && tableNumber) {
                 document.getElementById('floatingTableNumber').textContent = tableNumber;
                 floatingTableBtn.classList.add('show');
+                document.body.classList.add('has-table'); // [BARU] Tambahkan class body
             } else {
                 floatingTableBtn.classList.remove('show');
+                document.body.classList.remove('has-table'); // [BARU] Hapus class body
             }
         }
     }
@@ -2800,6 +3321,7 @@ function handleHeaderScroll() {
         document.getElementById('floatingTableNumber').textContent = tableNumberFromUrl;
         if (isOrderingEnabled) {
             floatingTableBtn.classList.add('show');
+            document.body.classList.add('has-table'); // [BARU] Tambahkan class body
         }
     }
 
@@ -2944,6 +3466,17 @@ function handleHeaderScroll() {
                  }, 100);
              }
           }
+          
+          // [BARU] Update Fitur ON/OFF (Game, AI Chat, Global Chat) dari Firebase
+          if (typeof settings.enable_ai_chat !== 'undefined') appFeatures.aiChat = settings.enable_ai_chat;
+          if (typeof settings.enable_game !== 'undefined') appFeatures.game = settings.enable_game;
+          if (typeof settings.enable_global_chat !== 'undefined') appFeatures.globalChat = settings.enable_global_chat;
+          
+          updateFeaturesUI();
+
+          // [BARU] Hapus style anti-flash setelah UI diupdate agar kontrol kembali ke JS
+          const antiFlashStyle = document.getElementById('anti-flash-style');
+          if (antiFlashStyle) antiFlashStyle.remove();
       };
 
       // 2. Coba load dari LocalStorage dulu (Cache) agar instan
@@ -2992,11 +3525,13 @@ function handleHeaderScroll() {
         if (floatingTableBtn) {
             if (!isOrderingEnabled) {
                 floatingTableBtn.classList.remove('show');
+                document.body.classList.remove('has-table'); // [BARU] Hapus class body
             } else {
                 // Kembalikan logika tampilan tombol meja jika diaktifkan kembali
                 const savedOrderDetails = JSON.parse(localStorage.getItem('rbm_order_details')) || {};
                 if (savedOrderDetails.type === 'Dine-in' && savedOrderDetails.tableNumber) {
                     floatingTableBtn.classList.add('show');
+                    document.body.classList.add('has-table'); // [BARU] Tambahkan class body
                 }
             }
         }
@@ -3050,7 +3585,9 @@ function handleHeaderScroll() {
                 }
                 // Refresh UI saat setting berubah realtime
                 updateAppModeUI();
-                renderGroupedMenus(); // Re-render dynamic menus
+                
+                const locationId = currentSessionOutletId;
+                renderGroupedMenus(locationId);
             }
         });
     }
@@ -3067,6 +3604,10 @@ function handleHeaderScroll() {
       loadPendingPoints();
       handleHeaderScroll(); // <-- Panggil fungsi header scroll
       findNearestStore(); // <-- TAMBAHKAN PANGGILAN FUNGSI INI
+      // Check if stored outlet is stale and prompt user
+      setTimeout(checkSavedOutletFreshness, 800);
+      // If geolocation permission is denied, show manual selection overlay
+      setTimeout(checkGeolocationPermissionAndEnforce, 900);
       initCart(); // <-- PANGGIL FUNGSI KERANJANG DULU
       
       // [DIUBAH] Tampilkan loading state manual (Cache dimatikan, load dari Firebase)
@@ -3094,6 +3635,7 @@ function handleHeaderScroll() {
       setupOrderTypePopup(); // <-- PANGGIL FUNGSI POPUP TIPE PESANAN
       showTablePopupOnLoad(); // <-- [BARU] Panggil fungsi untuk menampilkan pop-up meja
       listenForCashierNotifications(); // <-- [BARU] Panggil fungsi untuk mendengarkan notifikasi
+      initGlobalChatListener(); // <-- [BARU] Init Global Chat
 
       // Logika untuk menu kategori (scroll & highlight aktif)
       const categoryLinks = document.querySelectorAll('.menu-icon');
@@ -3153,6 +3695,198 @@ function handleHeaderScroll() {
       }
 
       updateAppModeUI(); // Terapkan UI mode katalog
+    }
+
+    // [BARU] Logic AI Chat
+    function toggleChat() {
+        const modal = document.getElementById('ai-chat-modal');
+        const btn = document.getElementById('ai-chat-btn');
+        
+        if(modal.classList.contains('show')) {
+            modal.classList.remove('show');
+            btn.style.display = 'flex';
+        } else {
+            modal.classList.add('show');
+            btn.style.display = 'none';
+            document.getElementById('ai-input').focus();
+            updateAIGreeting();
+        }
+    }
+
+    function updateAIGreeting() {
+        const messagesContainer = document.getElementById('ai-chat-messages');
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        // Ambil nama depan saja agar lebih akrab, fallback ke 'Kak'
+        let userName = user.nama || user.name || user.username || 'Kak';
+        if (userName !== 'Kak' && userName.includes(' ')) {
+            userName = userName.split(' ')[0];
+        }
+        
+        const firstMsg = messagesContainer.firstElementChild;
+        // Update hanya jika pesan pertama belum dipersonalisasi
+        if (firstMsg && firstMsg.classList.contains('bot') && !firstMsg.dataset.personalized) {
+            firstMsg.innerHTML = `Halo <b>${userName}</b>! 👋 Saya AI Rice Bowl Monster. 🤖<br>Mau tanya rekomendasi menu, promo, atau lokasi?`;
+            firstMsg.dataset.personalized = "true";
+        }
+    }
+
+    function handleChatInput(e) {
+        if(e.key === 'Enter') sendUserMessage();
+    }
+
+    function sendUserMessage() {
+        const input = document.getElementById('ai-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        addMessage(text, 'user');
+        input.value = '';
+
+        // Efek mengetik
+        setTimeout(() => {
+            const response = getAIResponse(text);
+            addMessage(response, 'bot');
+        }, 600);
+    }
+
+    function addMessage(text, sender) {
+        const container = document.getElementById('ai-chat-messages');
+        const div = document.createElement('div');
+        div.className = `ai-message ${sender}`;
+        div.innerHTML = text; // Allow HTML for line breaks
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // [BARU] Variabel untuk menyimpan respon AI dinamis dari Firebase
+    let dynamicAIResponses = [];
+    if (db) {
+        db.ref('ai_responses').on('value', (snapshot) => {
+            dynamicAIResponses = snapshot.val() ? Object.values(snapshot.val()) : [];
+        });
+    }
+
+    function getAIResponse(input) {
+        input = input.toLowerCase().trim();
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const userName = user.nama ? user.nama.split(' ')[0] : 'Kak';
+        
+        // [BARU] Cek Menu Spesifik dari Data Global (Prioritas Tinggi)
+        if (typeof globalMenuData !== 'undefined' && globalMenuData.length > 0) {
+            // Urutkan berdasarkan panjang nama agar pencocokan lebih akurat (misal: "Chicken Katsu Curry" vs "Chicken Katsu")
+            const sortedMenu = [...globalMenuData].sort((a, b) => b.name.length - a.name.length);
+            const foundMenu = sortedMenu.find(item => input.includes(item.name.toLowerCase()));
+            
+            if (foundMenu) {
+                 return `
+                    Ini dia <b>${foundMenu.name}</b>! 😋<br>
+                    Harga: ${foundMenu.price}<br>
+                    ${foundMenu.description ? `<i>${foundMenu.description}</i><br>` : ''}
+                    <img src="${foundMenu.img}" style="width:100%; max-width:200px; border-radius:8px; margin-top:8px; object-fit: cover; border: 1px solid #eee;">
+                `;
+            }
+        }
+
+        // [BARU] Cek Respon Dinamis dari Pengaturan Kasir
+        if (dynamicAIResponses.length > 0) {
+            for (const item of dynamicAIResponses) {
+                const keywords = item.keywords.split(',').map(k => k.trim().toLowerCase());
+                if (keywords.some(k => input.includes(k))) {
+                    return item.response.replace(/{name}/g, userName).replace(/\n/g, '<br>');
+                }
+            }
+        }
+
+        // Fallback
+        return "Waduh, maaf saya kurang paham kak 😅. Saya Monster Bot 🤖 yang bisa bantu info seputar <b>Menu, Promo, Jam Buka, Lokasi, atau Reservasi</b>. Coba tanya itu ya!";
+    }
+
+    // [BARU] Logic Global Chat
+    function toggleGlobalChat() {
+        const modal = document.getElementById('global-chat-modal');
+        const btn = document.getElementById('global-chat-btn');
+        
+        if(modal.classList.contains('show')) {
+            modal.classList.remove('show');
+            btn.style.display = 'flex';
+        } else {
+            // Close AI chat if open
+            const aiModal = document.getElementById('ai-chat-modal');
+            if(aiModal.classList.contains('show')) {
+                aiModal.classList.remove('show');
+                document.getElementById('ai-chat-btn').style.display = 'flex';
+            }
+
+            modal.classList.add('show');
+            btn.style.display = 'none';
+            document.getElementById('global-chat-input').focus();
+            const container = document.getElementById('global-chat-messages');
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    function handleGlobalChatInput(e) {
+        if(e.key === 'Enter') sendGlobalMessage();
+    }
+
+    function sendGlobalMessage() {
+        const input = document.getElementById('global-chat-input');
+        const text = input.value.trim();
+        if(!text) return;
+
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const userName = user.nama || user.name || user.username || 'Guest';
+        const userPhone = user.phone || 'guest';
+
+        const messageData = {
+            text: text,
+            sender: userName,
+            phone: userPhone,
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+        };
+
+        db.ref('global_chat').push(messageData);
+        input.value = '';
+    }
+
+    function initGlobalChatListener() {
+        const container = document.getElementById('global-chat-messages');
+        const user = JSON.parse(localStorage.getItem('rbm_user') || '{}');
+        const myPhone = user.phone || 'guest';
+
+        // Listen for new messages
+        db.ref('global_chat').limitToLast(50).on('child_added', (snapshot) => {
+            const msg = snapshot.val();
+            if(!msg) return;
+            
+            const isMe = msg.phone === myPhone;
+            
+            const div = document.createElement('div');
+            
+            // [BARU] Cek apakah ini pengumuman dari Admin
+            if (msg.isAnnouncement) {
+                div.className = 'ai-message bot';
+                // Style khusus pengumuman
+                div.style.cssText = 'background: #fffbeb; color: #92400e; border: 1px solid #fcd34d; width: 95%; margin: 8px auto; text-align: center; box-shadow: none;';
+                div.innerHTML = `<div style="font-size:10px; font-weight:bold; margin-bottom:4px; color: #d97706;">📢 PENGUMUMAN ADMIN</div>${msg.text}`;
+            } else {
+                div.className = `ai-message ${isMe ? 'user' : 'bot'}`;
+                
+                if (!isMe) {
+                    // Style for other users
+                    div.style.background = '#f3f4f6';
+                    div.style.color = '#374151';
+                    div.innerHTML = `<div style="font-size:10px;color:#6b7280;margin-bottom:2px;font-weight:bold;">${msg.sender}</div>${msg.text}`;
+                } else {
+                    // Style for me (reuse existing .user class)
+                    div.style.background = '#10b981'; // Green for global chat user
+                    div.innerHTML = msg.text;
+                }
+            }
+            
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        });
     }
     
     document.addEventListener('DOMContentLoaded', init);
